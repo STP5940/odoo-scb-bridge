@@ -1,3 +1,5 @@
+process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true';
+
 const { app, BrowserWindow, ipcMain, safeStorage, shell } = require('electron');
 const { execFile } = require('child_process');
 const os = require('os');
@@ -271,6 +273,47 @@ ipcMain.handle('service-control', async (_event, action) => {
   throw new Error(`หมดเวลารอ Windows Service เปลี่ยนเป็น ${targetState} (สถานะล่าสุด: ${state})`);
 });
 
+ipcMain.handle('seed-database', async () => {
+  const rootDir = path.resolve(__dirname, '..');
+  const candidateExes = [
+    path.join(rootDir, 'dist', 'bridge_service.exe'),
+    path.join(path.dirname(app.getPath('exe')), 'bridge_service.exe'),
+    'C:\\Program Files\\OdooSCBBridge\\bridge_service.exe'
+  ];
+
+  let seedExe = candidateExes.find(p => fs.existsSync(p));
+  if (!seedExe) throw new Error('ไม่พบไฟล์ bridge_service.exe สำหรับรันสร้างชุดข้อมูล');
+
+  const programFilesDB = 'C:\\Program Files\\OdooSCBBridge\\data\\bridge.db';
+  const args = ['seed', '--json'];
+  if (fs.existsSync(path.dirname(programFilesDB))) {
+    args.push(`--db=${programFilesDB}`);
+  }
+
+  const { stdout } = await execFileAsync(seedExe, args, { windowsHide: true });
+  let result;
+  try {
+    result = JSON.parse(stdout.trim());
+  } catch (err) {
+    throw new Error('การแปลงผลลัพธ์ Seed ไม่ถูกต้อง: ' + stdout);
+  }
+
+  // Gracefully restart background service to reload seeded data into memory
+  try {
+    const currentState = await queryServiceState();
+    if (currentState === 'RUNNING') {
+      await execFileAsync('sc.exe', ['stop', serviceName], { windowsHide: true });
+      await new Promise(r => setTimeout(r, 1200));
+      await execFileAsync('sc.exe', ['start', serviceName], { windowsHide: true });
+      await new Promise(r => setTimeout(r, 800));
+    }
+  } catch (svcErr) {
+    console.warn('Service restart after seed notification:', svcErr.message);
+  }
+
+  return result;
+});
+
 ipcMain.on('window-minimize', () => mainWindow?.minimize());
 ipcMain.on('window-maximize', () => {
   if (!mainWindow) return;
@@ -298,6 +341,14 @@ function createWindow() {
   });
 
   mainWindow.maximize();
+  mainWindow.webContents.on('console-message', (event) => {
+    const message = event?.message ?? '';
+    if (message.includes('cdn.tailwindcss.com should not be used in production')) return;
+    if (message.includes('Electron Security Warning')) return;
+    const sourceId = event?.sourceId ?? '';
+    const line = event?.lineNumber ?? 0;
+    console.log(`[Renderer] ${message} (${sourceId}:${line})`);
+  });
   mainWindow.loadFile(path.join(rootDir, 'internal', 'ui', 'index.html'));
   mainWindow.on('closed', () => { mainWindow = null; });
 }

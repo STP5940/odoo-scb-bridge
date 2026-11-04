@@ -41,7 +41,18 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 		return nil
 	}
 
+	ctrlExt := strings.TrimSpace(job.ControlFileExtension)
+	if ctrlExt == "" {
+		ctrlExt = ".ctrl"
+	}
+	if !strings.HasPrefix(ctrlExt, ".") {
+		ctrlExt = "." + ctrlExt
+	}
+
+	pairedCtrlFiles := make(map[string]bool)
 	var lastErr error
+	dispatchedCount := 0
+
 	for _, filePath := range files {
 		info, err := os.Stat(filePath)
 		if err != nil || info.IsDir() {
@@ -49,10 +60,55 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 		}
 
 		fileName := info.Name()
+
+		// If this is a control file, do not treat it as a standalone data file
+		if job.RequireControlFile && strings.HasSuffix(strings.ToLower(fileName), strings.ToLower(ctrlExt)) {
+			continue
+		}
+
 		hash, size, err := utils.CalculateFileSHA256(filePath)
 		if err != nil {
 			lastErr = err
 			continue
+		}
+
+		// 2. Control File Pairing Inspection
+		var companionCtrlPath, companionCtrlName string
+		if job.RequireControlFile {
+			candidates := []string{
+				fileName + ctrlExt,
+				fileName + ".gpg" + ctrlExt,
+				fileName + ".pgp" + ctrlExt,
+			}
+			if ext := filepath.Ext(fileName); ext != "" {
+				candidates = append(candidates, strings.TrimSuffix(fileName, ext)+ctrlExt)
+			}
+
+			for _, cand := range candidates {
+				p := filepath.Join(job.SourceDir, cand)
+				if cInfo, err := os.Stat(p); err == nil && !cInfo.IsDir() {
+					companionCtrlPath = p
+					companionCtrlName = cand
+					pairedCtrlFiles[cand] = true
+					break
+				}
+			}
+
+			if companionCtrlPath == "" {
+				_ = w.db.LogAudit(models.AuditLog{
+					EventType: "OUTBOUND_FILE",
+					JobID:     job.ID,
+					Protocol:  job.Protocol,
+					Username:  job.RemoteUser,
+					FileName:  fileName,
+					FileSize:  size,
+					FileHash:  hash,
+					Status:    "WAITING_CONTROL",
+					Details:   fmt.Sprintf("Data file found, waiting for companion %s file before dispatching", ctrlExt),
+					Timestamp: time.Now(),
+				})
+				continue
+			}
 		}
 
 		dispatchPath := filePath
@@ -94,7 +150,7 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 			}
 		}
 
-		// Dispatch via configured protocol
+		// Dispatch Data File via configured protocol
 		destinationIP := ""
 		switch job.Protocol {
 		case "sftp":
@@ -109,18 +165,65 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 			_ = os.Remove(tempEncryptedFile)
 		}
 
-		status := "SUCCESS"
-		details := fmt.Sprintf("Pushed to %s:%d/%s", job.RemoteHost, job.RemotePort, job.RemoteDir)
-		if job.PGPEnabled {
-			details = fmt.Sprintf("Pushed (PGP Encrypted) to %s:%d/%s", job.RemoteHost, job.RemotePort, job.RemoteDir)
-		}
 		if err != nil {
-			status = "FAILED"
-			details = fmt.Sprintf("Push error: %v", err)
+			_ = w.db.LogAudit(models.AuditLog{
+				EventType: "OUTBOUND_FILE",
+				JobID:     job.ID,
+				Protocol:  job.Protocol,
+				Username:  job.RemoteUser,
+				ClientIP:  destinationIP,
+				FileName:  dispatchName,
+				FileSize:  size,
+				FileHash:  hash,
+				Status:    "FAILED",
+				Details:   fmt.Sprintf("Data file push error: %v (Companion control file was NOT sent)", err),
+				Timestamp: time.Now(),
+			})
 			lastErr = err
-		} else {
-			// Perform Post-Action on the original source file
-			w.handlePostAction(job, filePath, fileName)
+			continue
+		}
+
+		// If pair mode is enabled, dispatch the companion control file AFTER the data file succeeds
+		remoteCtrlName := ""
+		if job.RequireControlFile && companionCtrlPath != "" {
+			remoteCtrlName = dispatchName + ctrlExt
+			var ctrlErr error
+			switch job.Protocol {
+			case "sftp":
+				_, ctrlErr = w.sendViaSFTP(job, companionCtrlPath, remoteCtrlName)
+			case "ftp", "ftps":
+				_, ctrlErr = w.sendViaFTP(job, companionCtrlPath, remoteCtrlName)
+			}
+
+			if ctrlErr != nil {
+				_ = w.db.LogAudit(models.AuditLog{
+					EventType: "OUTBOUND_FILE",
+					JobID:     job.ID,
+					Protocol:  job.Protocol,
+					Username:  job.RemoteUser,
+					ClientIP:  destinationIP,
+					FileName:  remoteCtrlName,
+					Status:    "FAILED",
+					Details:   fmt.Sprintf("Control file push error: %v", ctrlErr),
+					Timestamp: time.Now(),
+				})
+				lastErr = ctrlErr
+				continue
+			}
+
+			// Post-action on companion control file
+			w.handlePostAction(job, companionCtrlPath, companionCtrlName)
+		}
+
+		// Perform Post-Action on original data file
+		w.handlePostAction(job, filePath, fileName)
+		dispatchedCount++
+
+		details := fmt.Sprintf("Pushed to %s:%d/%s", job.RemoteHost, job.RemotePort, job.RemoteDir)
+		if job.RequireControlFile && remoteCtrlName != "" {
+			details = fmt.Sprintf("Dispatched pair (%s + %s) to %s:%d/%s", dispatchName, remoteCtrlName, job.RemoteHost, job.RemotePort, job.RemoteDir)
+		} else if job.PGPEnabled {
+			details = fmt.Sprintf("Pushed (PGP Encrypted) to %s:%d/%s", job.RemoteHost, job.RemotePort, job.RemoteDir)
 		}
 
 		_ = w.db.LogAudit(models.AuditLog{
@@ -132,10 +235,29 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 			FileName:  dispatchName,
 			FileSize:  size,
 			FileHash:  hash,
-			Status:    status,
+			Status:    "SUCCESS",
 			Details:   details,
 			Timestamp: time.Now(),
 		})
+	}
+
+	// 3. Check for orphan control files
+	if job.RequireControlFile {
+		for _, filePath := range files {
+			name := filepath.Base(filePath)
+			if strings.HasSuffix(strings.ToLower(name), strings.ToLower(ctrlExt)) && !pairedCtrlFiles[name] {
+				_ = w.db.LogAudit(models.AuditLog{
+					EventType: "OUTBOUND_FILE",
+					JobID:     job.ID,
+					Protocol:  job.Protocol,
+					Username:  job.RemoteUser,
+					FileName:  name,
+					Status:    "ORPHAN_CONTROL",
+					Details:   fmt.Sprintf("Orphan control file found without matching data file in %s", job.SourceDir),
+					Timestamp: time.Now(),
+				})
+			}
+		}
 	}
 
 	if lastErr != nil {
@@ -143,7 +265,7 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 		return lastErr
 	}
 
-	w.db.UpdateJobStatus(job.ID, "SUCCESS", fmt.Sprintf("Dispatched %d files", len(files)))
+	w.db.UpdateJobStatus(job.ID, "SUCCESS", fmt.Sprintf("Dispatched %d file(s)", dispatchedCount))
 	return nil
 }
 

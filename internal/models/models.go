@@ -57,11 +57,63 @@ type OutboundJob struct {
 	PGPSignerPassphrase    string     `json:"pgp_signer_passphrase"`
 	PGPOurPublicKey        string     `json:"pgp_our_public_key"`
 	PGPFileExtension       string     `json:"pgp_file_extension"`
-	LastRunAt      *time.Time `json:"last_run_at"`
+	RequireControlFile     bool       `json:"require_control_file"`
+	ControlFileExtension   string     `json:"control_file_extension"`
+	StrictOrdering         bool       `json:"strict_ordering"`
+	LastRunAt              *time.Time `json:"last_run_at"`
 	LastStatus     string     `json:"last_status"`
 	LastError      string     `json:"last_error"`
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+// InboundPullJob represents a scheduled task to download files from remote servers (e.g. SCB Return Files)
+type InboundPullJob struct {
+	ID                   int64      `json:"id"`
+	Name                 string     `json:"name"`
+	CronExpr             string     `json:"cron_expr"`
+	Protocol             string     `json:"protocol"` // "sftp", "ftps", "ftp"
+	RemoteHost           string     `json:"remote_host"`
+	RemotePort           int        `json:"remote_port"`
+	RemoteUser           string     `json:"remote_user"`
+	RemotePassword       string     `json:"remote_password"`
+	RemoteDir            string     `json:"remote_dir"`
+	FilePattern          string     `json:"file_pattern"`
+	LocalDir             string     `json:"local_dir"` // Target folder on local machine (e.g. Odoo user home dir)
+	RequireControlFile   bool       `json:"require_control_file"`
+	ControlFileExtension string     `json:"control_file_extension"`
+	PGPDecryptEnabled    bool       `json:"pgp_decrypt_enabled"`
+	PGPPrivateKey        string     `json:"pgp_private_key"`
+	PGPPassphrase        string     `json:"pgp_passphrase"`
+	RemotePostAction     string     `json:"remote_post_action"` // "none", "delete", "archive"
+	RemoteArchiveDir     string     `json:"remote_archive_dir"`
+	Enabled              bool       `json:"enabled"`
+	LastRunAt            *time.Time `json:"last_run_at"`
+	LastStatus           string     `json:"last_status"`
+	LastError            string     `json:"last_error"`
+	CreatedAt            time.Time  `json:"created_at"`
+	UpdatedAt            time.Time  `json:"updated_at"`
+}
+
+// AccountBridgeJob represents an internal relay rule between two SFTP accounts (e.g. Odoo -> PTVN)
+type AccountBridgeJob struct {
+	ID                    int64      `json:"id"`
+	Name                  string     `json:"name"`
+	SourceUserID          int64      `json:"source_user_id"` // Account Odoo drops files into
+	TargetUserID          int64      `json:"target_user_id"` // Account PTVN pulls files from
+	FilePattern           string     `json:"file_pattern"`   // e.g. "*.*" or "*.txt"
+	PGPEnabled            bool       `json:"pgp_enabled"`    // Option: choose whether to encrypt or not
+	PGPRecipientPublicKey string     `json:"pgp_recipient_public_key"`
+	PGPSignerPrivateKey   string     `json:"pgp_signer_private_key"`
+	PGPSignerPassphrase   string     `json:"pgp_signer_passphrase"`
+	PGPFileExtension      string     `json:"pgp_file_extension"` // e.g. ".gpg"
+	PostAction            string     `json:"post_action"`        // "archive" or "delete"
+	Enabled               bool       `json:"enabled"`
+	LastRunAt             *time.Time `json:"last_run_at"`
+	LastStatus            string     `json:"last_status"`
+	LastError             string     `json:"last_error"`
+	CreatedAt             time.Time  `json:"created_at"`
+	UpdatedAt             time.Time  `json:"updated_at"`
 }
 
 // AuditLog represents historical events: logins, file transfers, job executions

@@ -24,15 +24,16 @@ import (
 )
 
 type Server struct {
-	port      int
-	targetDir string
-	tempDir   string
-	listener  net.Listener
-	db        *database.DB
-	quit      chan struct{}
-	wg        sync.WaitGroup
-	mu        sync.Mutex
-	running   bool
+	port            int
+	targetDir       string
+	tempDir         string
+	listener        net.Listener
+	db              *database.DB
+	quit            chan struct{}
+	wg              sync.WaitGroup
+	mu              sync.Mutex
+	running         bool
+	onFilesUploaded func(username string, files []string)
 }
 
 func NewServer(port int, targetDir, tempDir string, db *database.DB) *Server {
@@ -43,6 +44,13 @@ func NewServer(port int, targetDir, tempDir string, db *database.DB) *Server {
 		db:        db,
 		running:   false,
 	}
+}
+
+// SetOnFilesUploaded registers a callback function invoked when files are uploaded by an SFTP user
+func (s *Server) SetOnFilesUploaded(fn func(username string, files []string)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onFilesUploaded = fn
 }
 
 // Start launches the SFTP server
@@ -316,6 +324,13 @@ func (s *Server) processUploadedFiles(username, clientIP, userRoot string, files
 			FileName: filepath.ToSlash(fileName), FileSize: size, FileHash: hash, Status: "SUCCESS",
 			Details: fmt.Sprintf("Received in private inbound folder %s", inboundFilePath), Timestamp: time.Now(),
 		})
+	}
+
+	s.mu.Lock()
+	hook := s.onFilesUploaded
+	s.mu.Unlock()
+	if hook != nil && len(files) > 0 {
+		go hook(username, files)
 	}
 }
 

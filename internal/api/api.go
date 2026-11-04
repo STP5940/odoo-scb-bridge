@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"strconv"
@@ -11,7 +12,9 @@ import (
 	"time"
 
 	"odoo-scb-bridge/internal/appversion"
+	"odoo-scb-bridge/internal/bridge"
 	"odoo-scb-bridge/internal/database"
+	"odoo-scb-bridge/internal/inbound"
 	"odoo-scb-bridge/internal/license"
 	"odoo-scb-bridge/internal/models"
 	"odoo-scb-bridge/internal/outbound"
@@ -27,6 +30,7 @@ type Server struct {
 	scheduler    *scheduler.Manager
 	sftpServer   *sftp.Server
 	license      *license.Manager
+	bridgeWorker *bridge.Worker
 	onActivate   func()
 	onDeactivate func()
 	srv          *http.Server
@@ -41,6 +45,7 @@ func NewServer(port int, db *database.DB, sch *scheduler.Manager, sftpSrv *sftp.
 		scheduler:    sch,
 		sftpServer:   sftpSrv,
 		license:      licenseManager,
+		bridgeWorker: bridge.NewWorker(db, ""),
 		onActivate:   onActivate,
 		onDeactivate: onDeactivate,
 		running:      licenseManager != nil && licenseManager.Activated(),
@@ -79,10 +84,19 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/inbound", cors(s.requireLicense(s.handleInboundConfig)))
 	mux.HandleFunc("/api/users", cors(s.requireLicense(s.handleUsers)))
 	mux.HandleFunc("/api/outbound/jobs", cors(s.requireLicense(s.handleOutboundJobs)))
+	mux.HandleFunc("/api/outbound/jobs/run", cors(s.requireLicense(s.handleOutboundJobRun)))
 	mux.HandleFunc("/api/outbound/jobs/", cors(s.requireLicense(s.handleOutboundJobLogs)))
 	mux.HandleFunc("/api/outbound/test-connection", cors(s.requireLicense(s.handleOutboundTestConnection)))
+	mux.HandleFunc("/api/inbound/pull-jobs", cors(s.requireLicense(s.handleInboundPullJobs)))
+	mux.HandleFunc("/api/inbound/pull-jobs/run", cors(s.requireLicense(s.handleInboundPullJobRun)))
+	mux.HandleFunc("/api/inbound/pull-jobs/", cors(s.requireLicense(s.handleInboundPullJobLogs)))
+	mux.HandleFunc("/api/inbound/pull-test-connection", cors(s.requireLicense(s.handleInboundPullTestConnection)))
+	mux.HandleFunc("/api/account-bridges", cors(s.requireLicense(s.handleAccountBridges)))
+	mux.HandleFunc("/api/account-bridges/run", cors(s.requireLicense(s.handleAccountBridgeRun)))
+	mux.HandleFunc("/api/account-bridges/", cors(s.requireLicense(s.handleAccountBridgeLogs)))
 	mux.HandleFunc("/api/pgp/generate", cors(s.requireLicense(s.handlePGPGenerate)))
 	mux.HandleFunc("/api/pgp/validate", cors(s.requireLicense(s.handlePGPValidate)))
+	mux.HandleFunc("/api/system/seed", cors(s.requireLicense(s.handleSystemSeed)))
 	mux.HandleFunc("/locales.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		_, _ = w.Write([]byte(ui.LocalesContent))
@@ -374,6 +388,110 @@ func (s *Server) handleOutboundJobLogs(w http.ResponseWriter, r *http.Request) {
 		page = totalPages
 	}
 	logs, err := s.db.GetOutboundJobLogs(jobID, pageSize, (page-1)*pageSize)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	w.Header().Set("X-Total-Count", strconv.Itoa(total))
+	w.Header().Set("X-Page", strconv.Itoa(page))
+	w.Header().Set("X-Page-Size", strconv.Itoa(pageSize))
+	w.Header().Set("X-Total-Pages", strconv.Itoa(totalPages))
+	jsonResponse(w, http.StatusOK, logs)
+}
+
+// handleInboundPullJobLogs serves a dedicated log history for a single inbound pull job.
+func (s *Server) handleInboundPullJobLogs(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	path := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/inbound/pull-jobs/"), "/")
+	parts := strings.Split(path, "/")
+	if len(parts) != 2 || parts[1] != "logs" {
+		http.NotFound(w, r)
+		return
+	}
+	jobID, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil || jobID <= 0 {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid inbound pull job id"})
+		return
+	}
+	pageSize := 10
+	if size, err := strconv.Atoi(r.URL.Query().Get("page_size")); err == nil && size > 0 {
+		pageSize = size
+	}
+	if pageSize > 100 {
+		pageSize = 100
+	}
+	page := 1
+	if requestedPage, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && requestedPage > 0 {
+		page = requestedPage
+	}
+	total, err := s.db.CountInboundPullJobLogs(jobID)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	totalPages := (total + pageSize - 1) / pageSize
+	if totalPages == 0 {
+		totalPages = 1
+	}
+	if page > totalPages {
+		page = totalPages
+	}
+	logs, err := s.db.GetInboundPullJobLogs(jobID, pageSize, (page-1)*pageSize)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	w.Header().Set("X-Total-Count", strconv.Itoa(total))
+	w.Header().Set("X-Page", strconv.Itoa(page))
+	w.Header().Set("X-Page-Size", strconv.Itoa(pageSize))
+	w.Header().Set("X-Total-Pages", strconv.Itoa(totalPages))
+	jsonResponse(w, http.StatusOK, logs)
+}
+
+// handleAccountBridgeLogs serves a dedicated log history for a single account bridge.
+func (s *Server) handleAccountBridgeLogs(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	path := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/account-bridges/"), "/")
+	parts := strings.Split(path, "/")
+	if len(parts) != 2 || parts[1] != "logs" {
+		http.NotFound(w, r)
+		return
+	}
+	bridgeID, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil || bridgeID <= 0 {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid account bridge id"})
+		return
+	}
+	pageSize := 10
+	if size, err := strconv.Atoi(r.URL.Query().Get("page_size")); err == nil && size > 0 {
+		pageSize = size
+	}
+	if pageSize > 100 {
+		pageSize = 100
+	}
+	page := 1
+	if requestedPage, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && requestedPage > 0 {
+		page = requestedPage
+	}
+	total, err := s.db.CountAccountBridgeLogs(bridgeID)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	totalPages := (total + pageSize - 1) / pageSize
+	if totalPages == 0 {
+		totalPages = 1
+	}
+	if page > totalPages {
+		page = totalPages
+	}
+	logs, err := s.db.GetAccountBridgeLogs(bridgeID, pageSize, (page-1)*pageSize)
 	if err != nil {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -694,6 +812,129 @@ func (s *Server) handleOutboundTestConnection(w http.ResponseWriter, r *http.Req
 	jsonResponse(w, http.StatusOK, map[string]interface{}{"ok": true})
 }
 
+func (s *Server) handleOutboundJobRun(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		ID int64 `json:"id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
+		return
+	}
+	jobs, err := s.db.ListOutboundJobs()
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	var targetJob *models.OutboundJob
+	for _, j := range jobs {
+		if j.ID == req.ID {
+			targetJob = &j
+			break
+		}
+	}
+	if targetJob == nil {
+		jsonResponse(w, http.StatusNotFound, map[string]string{"error": "job not found"})
+		return
+	}
+	go func() {
+		if err := s.scheduler.OutboundWorker().ExecuteJob(targetJob); err != nil {
+			log.Printf("[API] Manual run for Outbound Job %d failed: %v", targetJob.ID, err)
+		}
+	}()
+	jsonResponse(w, http.StatusOK, map[string]string{"status": "triggered"})
+}
+
+func (s *Server) handleInboundPullJobs(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		jobs, err := s.db.ListInboundPullJobs()
+		if err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		jsonResponse(w, http.StatusOK, jobs)
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		var job models.InboundPullJob
+		if err := json.NewDecoder(r.Body).Decode(&job); err != nil {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
+			return
+		}
+		if err := s.db.SaveInboundPullJob(&job); err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		s.scheduler.ReloadJobs()
+		jsonResponse(w, http.StatusOK, map[string]string{"status": "saved"})
+		return
+	}
+
+	if r.Method == http.MethodDelete {
+		idStr := r.URL.Query().Get("id")
+		id, err := strconv.ParseInt(idStr, 10, 64)
+		if err != nil {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid job id"})
+			return
+		}
+		if err := s.db.DeleteInboundPullJob(id); err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		s.scheduler.ReloadJobs()
+		jsonResponse(w, http.StatusOK, map[string]string{"status": "deleted"})
+		return
+	}
+
+	http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+}
+
+func (s *Server) handleInboundPullJobRun(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		ID int64 `json:"id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
+		return
+	}
+	job, err := s.db.GetInboundPullJob(req.ID)
+	if err != nil {
+		jsonResponse(w, http.StatusNotFound, map[string]string{"error": "job not found"})
+		return
+	}
+	go func() {
+		if err := s.scheduler.PullWorker().ExecuteJob(job); err != nil {
+			log.Printf("[API] Manual run for Pull Job %d failed: %v", job.ID, err)
+		}
+	}()
+	jsonResponse(w, http.StatusOK, map[string]string{"status": "triggered"})
+}
+
+func (s *Server) handleInboundPullTestConnection(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var job models.InboundPullJob
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16*1024)).Decode(&job); err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid connection settings"})
+		return
+	}
+	if err := inbound.TestPullConnection(&job); err != nil {
+		jsonResponse(w, http.StatusBadGateway, map[string]interface{}{"ok": false, "error": err.Error()})
+		return
+	}
+	jsonResponse(w, http.StatusOK, map[string]interface{}{"ok": true})
+}
+
 func (s *Server) handlePGPGenerate(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
@@ -754,6 +995,94 @@ func (s *Server) handlePGPValidate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	jsonResponse(w, http.StatusOK, map[string]interface{}{"valid": true})
+}
+
+func (s *Server) handleAccountBridges(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		bridges, err := s.db.ListAccountBridges()
+		if err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		if bridges == nil {
+			bridges = []models.AccountBridgeJob{}
+		}
+		jsonResponse(w, http.StatusOK, bridges)
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		var bridge models.AccountBridgeJob
+		if err := json.NewDecoder(r.Body).Decode(&bridge); err != nil {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
+			return
+		}
+		if err := s.db.SaveAccountBridge(&bridge); err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		jsonResponse(w, http.StatusOK, map[string]string{"status": "saved"})
+		return
+	}
+
+	if r.Method == http.MethodDelete {
+		idStr := r.URL.Query().Get("id")
+		id, err := strconv.ParseInt(idStr, 10, 64)
+		if err != nil {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid bridge id"})
+			return
+		}
+		if err := s.db.DeleteAccountBridge(id); err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		jsonResponse(w, http.StatusOK, map[string]string{"status": "deleted"})
+		return
+	}
+
+	http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+}
+
+func (s *Server) handleAccountBridgeRun(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		ID int64 `json:"id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
+		return
+	}
+	bridge, err := s.db.GetAccountBridge(req.ID)
+	if err != nil {
+		jsonResponse(w, http.StatusNotFound, map[string]string{"error": "bridge not found"})
+		return
+	}
+	go func() {
+		if err := s.bridgeWorker.ExecuteBridge(bridge); err != nil {
+			log.Printf("[API] Manual run for Account Bridge %d failed: %v", bridge.ID, err)
+		}
+	}()
+	jsonResponse(w, http.StatusOK, map[string]string{"status": "triggered"})
+}
+
+func (s *Server) handleSystemSeed(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	summary, err := s.db.SeedInitialData()
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	jsonResponse(w, http.StatusOK, summary)
 }
 
 func jsonResponse(w http.ResponseWriter, code int, data interface{}) {

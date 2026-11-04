@@ -143,3 +143,48 @@ func TestEncryptSingleArmorEnd(t *testing.T) {
 		t.Fatalf("expected content to end cleanly with '-----END PGP MESSAGE-----', got:\n%s", trimmed)
 	}
 }
+
+func TestDecryptFilePGP(t *testing.T) {
+	pub, priv, err := GeneratePGPKeyPair("Ascend Test", "ascend@test.com", "Test Decrypt")
+	if err != nil {
+		t.Fatalf("GeneratePGPKeyPair failed: %v", err)
+	}
+
+	tmpDir := t.TempDir()
+	originalFile := filepath.Join(tmpDir, "original_payment.txt")
+	encryptedFile := filepath.Join(tmpDir, "original_payment.txt.gpg")
+	decryptedFile := filepath.Join(tmpDir, "decrypted_payment.txt")
+
+	secretData := "SCB BulkERP Test Data: 501|ASCENDCOM|20261104|100000.00\n510|1062420852|1234567890|50000.00\n599|2|100000.00"
+	if err := os.WriteFile(originalFile, []byte(secretData), 0644); err != nil {
+		t.Fatalf("write original file failed: %v", err)
+	}
+
+	// 1. Encrypt
+	if err := EncryptFilePGP(originalFile, encryptedFile, pub, priv, ""); err != nil {
+		t.Fatalf("EncryptFilePGP failed: %v", err)
+	}
+
+	// 2. Decrypt
+	if err := DecryptFilePGP(encryptedFile, decryptedFile, priv, ""); err != nil {
+		t.Fatalf("DecryptFilePGP failed: %v", err)
+	}
+
+	// 3. Verify content
+	decryptedBytes, err := os.ReadFile(decryptedFile)
+	if err != nil {
+		t.Fatalf("read decrypted file failed: %v", err)
+	}
+
+	if string(decryptedBytes) != secretData {
+		t.Fatalf("decrypted data mismatch: got %q, want %q", string(decryptedBytes), secretData)
+	}
+
+	// 4. Test with wrong key
+	otherPub, otherPriv, _ := GeneratePGPKeyPair("Other", "other@test.com", "")
+	_ = otherPub
+	wrongDecryptFile := filepath.Join(tmpDir, "wrong_decrypt.txt")
+	if err := DecryptFilePGP(encryptedFile, wrongDecryptFile, otherPriv, ""); err == nil {
+		t.Fatalf("expected error when decrypting with wrong key, got nil")
+	}
+}

@@ -184,6 +184,14 @@ window.APP_LANGUAGE_PAIRS = [
     "Outbound Schedulers"
   ],
   [
+    "ตารางเวลาดึงเข้า",
+    "Inbound Pull Jobs"
+  ],
+  [
+    "ส่งต่อข้ามบัญชี",
+    "Account Relay Bridge"
+  ],
+  [
     "บันทึกความปลอดภัย",
     "Audit & Security Logs"
   ],
@@ -280,8 +288,8 @@ window.APP_LANGUAGE_PAIRS = [
     "Inbound SFTP Server & User Management"
   ],
   [
-    "กำหนดพอร์ต โฟลเดอร์จัดเก็บ และจัดการบัญชีผู้ใช้งานสำหรับธนาคาร SCB หรือระบบภายนอก",
-    "Configure the port, storage folders, and accounts for SCB or external systems"
+    "กำหนดพอร์ต โฟลเดอร์จัดเก็บ และจัดการบัญชีผู้ใช้งานในระบบ",
+    "Configure the port, storage folders, and system user accounts"
   ],
   [
     "ตั้งค่าเซิร์ฟเวอร์รับการเชื่อมต่อ",
@@ -388,8 +396,8 @@ window.APP_LANGUAGE_PAIRS = [
     "Outbound Push Jobs"
   ],
   [
-    "ระบบ Cron Job อัตโนมัติสำหรับดึงไฟล์ในเครื่องส่งไปยังธนาคาร SCB หรือ SFTP ปลายทาง",
-    "Automated cron jobs to send local files to SCB or a remote SFTP server"
+    "ระบบส่งไฟล์ในเครื่องไปยังเซิร์ฟเวอร์ปลายทางอัตโนมัติตามรอบเวลาที่กำหนด",
+    "Automated scheduled file transfers to remote destinations"
   ],
   [
     "สร้าง / ปรับแต่งรอบงานส่งไฟล์ (Cron Scheduler)",
@@ -480,8 +488,8 @@ window.APP_LANGUAGE_PAIRS = [
     "Password"
   ],
   [
-    "Cron Jobs: วนตรวจไฟล์ส่ง SCB",
-    "Cron jobs: scanning files to send to SCB"
+    "Cron Jobs: ตรวจสอบและส่งไฟล์อัตโนมัติ",
+    "Cron jobs: automated file scanning and dispatching"
   ],
   [
     "บันทึกเหตุการณ์และความปลอดภัย (Audit Trail Logs)",
@@ -632,8 +640,8 @@ window.APP_LANGUAGE_PAIRS = [
     "Enter a new password"
   ],
   [
-    "เช่น ส่งรายงาน SCB ประจำวัน",
-    "e.g. Daily SCB report"
+    "เช่น ส่งรายงานประจำวัน",
+    "e.g. Daily report transfer"
   ],
   [
     "*/5 * * * * * (ทุก 5 วินาที)",

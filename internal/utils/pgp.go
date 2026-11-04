@@ -294,3 +294,83 @@ func ValidatePGPPrivateKey(armoredKey, passphrase string) error {
 	}
 	return nil
 }
+
+// DecryptFilePGP decrypts srcPath to dstPath using recipient's private key and optional passphrase.
+// It supports both ASCII-armored PGP messages and binary OpenPGP files.
+func DecryptFilePGP(srcPath, dstPath, privKeyArmored, passphrase string) error {
+	trimmedPriv := NormalizePGPArmor(privKeyArmored)
+	if trimmedPriv == "" {
+		return fmt.Errorf("private key is required for PGP decryption")
+	}
+
+	privKeyEntities, err := openpgp.ReadArmoredKeyRing(strings.NewReader(trimmedPriv))
+	if err != nil {
+		return fmt.Errorf("invalid private key: %w", err)
+	}
+	if len(privKeyEntities) == 0 {
+		return fmt.Errorf("no private key found in key data")
+	}
+
+	for _, entity := range privKeyEntities {
+		if entity.PrivateKey != nil && entity.PrivateKey.Encrypted {
+			if passphrase == "" {
+				return fmt.Errorf("passphrase required to decrypt private key")
+			}
+			if err := entity.PrivateKey.Decrypt([]byte(passphrase)); err != nil {
+				return fmt.Errorf("incorrect passphrase for private key: %w", err)
+			}
+		}
+		for _, subkey := range entity.Subkeys {
+			if subkey.PrivateKey != nil && subkey.PrivateKey.Encrypted {
+				if passphrase == "" {
+					return fmt.Errorf("passphrase required to decrypt private subkey")
+				}
+				if err := subkey.PrivateKey.Decrypt([]byte(passphrase)); err != nil {
+					return fmt.Errorf("incorrect passphrase for private subkey: %w", err)
+				}
+			}
+		}
+	}
+
+	srcFile, err := os.Open(srcPath)
+	if err != nil {
+		return fmt.Errorf("open source encrypted file: %w", err)
+	}
+	defer srcFile.Close()
+
+	buf := make([]byte, 512)
+	n, _ := srcFile.Read(buf)
+	if _, err := srcFile.Seek(0, io.SeekStart); err != nil {
+		return fmt.Errorf("seek source encrypted file: %w", err)
+	}
+
+	var messageReader io.Reader = srcFile
+	if strings.Contains(string(buf[:n]), "-----BEGIN PGP MESSAGE-----") {
+		block, err := armor.Decode(srcFile)
+		if err != nil {
+			return fmt.Errorf("decode armored message: %w", err)
+		}
+		messageReader = block.Body
+	}
+
+	md, err := openpgp.ReadMessage(messageReader, privKeyEntities, nil, nil)
+	if err != nil {
+		return fmt.Errorf("decrypt pgp message: %w", err)
+	}
+
+	if err := os.MkdirAll(filepath.Dir(dstPath), 0755); err != nil {
+		return fmt.Errorf("create destination dir: %w", err)
+	}
+
+	dstFile, err := os.Create(dstPath)
+	if err != nil {
+		return fmt.Errorf("create destination file: %w", err)
+	}
+	defer dstFile.Close()
+
+	if _, err := io.Copy(dstFile, md.UnverifiedBody); err != nil {
+		return fmt.Errorf("write decrypted content: %w", err)
+	}
+
+	return nil
+}

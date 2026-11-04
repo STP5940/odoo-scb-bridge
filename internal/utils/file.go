@@ -46,3 +46,21 @@ func MoveFile(src, dst string) error {
 	in.Close()
 	return os.Remove(src)
 }
+
+// CopyFile copies contents from src to dst
+func CopyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	_, err = io.Copy(out, in)
+	return err
+}

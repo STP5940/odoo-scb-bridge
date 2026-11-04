@@ -2,14 +2,18 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	"odoo-scb-bridge/internal/api"
 	"odoo-scb-bridge/internal/appversion"
+	"odoo-scb-bridge/internal/bridge"
 	"odoo-scb-bridge/internal/database"
 	"odoo-scb-bridge/internal/license"
 	"odoo-scb-bridge/internal/scheduler"
@@ -75,6 +79,10 @@ func (p *program) run() {
 	// Keep activation and status APIs available before activation, but do not
 	// expose SFTP or scheduled transfers until the signed license is valid.
 	p.sftpServer = sftp.NewServer(inboundCfg.SFTPPort, inboundCfg.TargetDir, inboundCfg.TempDir, db)
+	bridgeWorker := bridge.NewWorker(db, inboundCfg.TargetDir)
+	p.sftpServer.SetOnFilesUploaded(func(username string, files []string) {
+		bridgeWorker.TriggerBridgesForUsername(username)
+	})
 	p.scheduler = scheduler.NewManager(db)
 	p.license = license.NewManager(filepath.Join(baseDir, "data", "license.dat"))
 	p.apiServer = api.NewServer(9527, db, p.scheduler, p.sftpServer, p.license, p.startLicensedServices, p.stopLicensedServices)
@@ -183,6 +191,76 @@ func main() {
 				log.Fatalf("Failed to stop service: %v", err)
 			}
 			log.Println("Service stopped successfully")
+			return
+		case "seed", "-seed", "--seed":
+			exePath, err := os.Executable()
+			baseDir := "."
+			if err == nil {
+				baseDir = filepath.Dir(exePath)
+			}
+			dbPath := filepath.Join(baseDir, "data", "bridge.db")
+
+			// Check for --db=<path> or --path=<path> or --json flags
+			outputJSON := false
+			if len(os.Args) > 2 {
+				for _, arg := range os.Args[2:] {
+					if strings.HasPrefix(arg, "--db=") {
+						dbPath = strings.TrimPrefix(arg, "--db=")
+					} else if strings.HasPrefix(arg, "--path=") {
+						dbPath = strings.TrimPrefix(arg, "--path=")
+					} else if arg == "--json" || arg == "-json" {
+						outputJSON = true
+					}
+				}
+			}
+
+			// If specific db path was not given, check standard Program Files service location first
+			programFiles := os.Getenv("ProgramFiles")
+			if programFiles != "" {
+				pfDB := filepath.Join(programFiles, "OdooSCBBridge", "data", "bridge.db")
+				if _, statErr := os.Stat(pfDB); statErr == nil {
+					// Use Program Files DB if default dbPath does not exist or if running from dist
+					if _, currentErr := os.Stat(dbPath); currentErr != nil || strings.Contains(strings.ToLower(baseDir), "dist") {
+						dbPath = pfDB
+					}
+				}
+			}
+
+			db, err := database.Init(dbPath)
+			if err != nil {
+				if outputJSON {
+					_ = json.NewEncoder(os.Stdout).Encode(map[string]interface{}{"success": false, "error": fmt.Sprintf("DB Init error: %v", err)})
+					return
+				}
+				log.Fatalf("[CLI Seed] DB Init error: %v", err)
+			}
+			res, err := db.SeedInitialData()
+			if err != nil {
+				if outputJSON {
+					_ = json.NewEncoder(os.Stdout).Encode(map[string]interface{}{"success": false, "error": fmt.Sprintf("Seed error: %v", err)})
+					return
+				}
+				log.Fatalf("[CLI Seed] Error: %v", err)
+			}
+
+			if outputJSON {
+				_ = json.NewEncoder(os.Stdout).Encode(res)
+				return
+			}
+
+			log.Printf("[CLI Seed] %s", res.Message)
+			log.Println("==================================================")
+			log.Println("🔑 Auto-Generated Users & Secure Passwords:")
+			for _, u := range res.Users {
+				log.Printf(" • User: %-12s | Root: %-8s | Role: %s", u.Username, u.RootDir, u.Role)
+				log.Printf("   Raw (24 chars)   : %s", u.RawPassword)
+				log.Printf("   Password (SHA256): %s", u.HashedPassword)
+			}
+			log.Println("==================================================")
+			log.Printf("Outbound Jobs Created    : %d", len(res.OutboundJobs))
+			log.Printf("Inbound Pull Jobs Created: %d", len(res.InboundPullJobs))
+			log.Printf("Account Bridges Created  : %d", len(res.AccountBridges))
+			log.Println("==================================================")
 			return
 		}
 	}

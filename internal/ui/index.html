@@ -11,6 +11,7 @@
     } catch (_) {}
   </script>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' http://127.0.0.1:* https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com data: blob:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Odoo SCB Bridge - Management Studio</title>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -289,7 +290,7 @@
         <i class="fa-solid fa-bolt text-dark-950 text-[10px] font-black"></i>
       </div>
       <span class="font-semibold tracking-wide text-slate-200 text-[12px]">Odoo SCB Bridge</span>
-      <span class="text-[9px] font-mono font-medium text-slate-400 bg-dark-800/80 px-1.5 py-0.5 rounded border border-white/5">Studio v0.1.83</span>
+      <span class="text-[9px] font-mono font-medium text-slate-400 bg-dark-800/80 px-1.5 py-0.5 rounded border border-white/5">Studio v0.1.84</span>
     </div>
     <div class="titlebar-nodrag flex items-center space-x-1">
       <button onclick="window.electronAPI ? window.electronAPI.minimize() : null" title="ย่อหน้าต่าง" class="app-btn app-btn-quiet w-8 h-7 rounded flex items-center justify-center">
@@ -314,7 +315,7 @@
       <div>
         <div class="flex items-center space-x-2">
           <span class="font-bold text-sm tracking-tight text-white">Odoo SCB Bridge</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-brand-400 border border-emerald-500/20 font-mono">CORE v0.1.83</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-brand-400 border border-emerald-500/20 font-mono">CORE v0.1.84</span>
         </div>
         <p class="text-[11px] text-slate-400 font-normal">Automated Financial SFTP/FTPS Gateway & Microservice</p>
       </div>
@@ -464,7 +465,7 @@
         <div>
           <div class="flex items-center justify-between px-2 mb-2.5">
             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">NAVIGATION</span>
-            <span class="text-[10px] font-mono text-slate-500">4 Modules</span>
+            <span class="text-[10px] font-mono text-slate-500">6 Modules</span>
           </div>
           <div class="space-y-1.5">
             <button onclick="switchTab('dashboard')" id="nav-dashboard" class="sidebar-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-dark-800/60 transition group border border-transparent">
@@ -485,6 +486,20 @@
               <div class="flex items-center space-x-3">
                 <span class="w-7 h-7 rounded-lg bg-purple-500/10 text-accent-purple flex items-center justify-center group-hover:scale-105 transition"><i class="fa-solid fa-paper-plane text-xs"></i></span>
                 <span class="font-medium">Outbound Schedulers</span>
+              </div>
+              <i class="fa-solid fa-chevron-right text-[9px] text-slate-600"></i>
+            </button>
+            <button onclick="switchTab('inbound-pull')" id="nav-inbound-pull" class="sidebar-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-dark-800/60 transition group border border-transparent">
+              <div class="flex items-center space-x-3">
+                <span class="w-7 h-7 rounded-lg bg-cyan-500/10 text-accent-cyan flex items-center justify-center group-hover:scale-105 transition"><i class="fa-solid fa-cloud-arrow-down text-xs"></i></span>
+                <span class="font-medium">Inbound Pull Jobs</span>
+              </div>
+              <i class="fa-solid fa-chevron-right text-[9px] text-slate-600"></i>
+            </button>
+            <button onclick="switchTab('account-bridge')" id="nav-account-bridge" class="sidebar-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-dark-800/60 transition group border border-transparent">
+              <div class="flex items-center space-x-3">
+                <span class="w-7 h-7 rounded-lg bg-emerald-500/10 text-brand-400 flex items-center justify-center group-hover:scale-105 transition"><i class="fa-solid fa-arrows-split-up-and-left fa-rotate-90 text-xs"></i></span>
+                <span class="font-medium">Account Relay Bridge</span>
               </div>
               <i class="fa-solid fa-chevron-right text-[9px] text-slate-600"></i>
             </button>
@@ -515,7 +530,7 @@
           <i class="fa-brands fa-golang text-accent-cyan text-sm"></i>
           <span>Go Microservice</span>
         </div>
-        <span class="font-mono text-[10px] text-slate-400">v0.1.83</span>
+        <span class="font-mono text-[10px] text-slate-400">v0.1.84</span>
       </div>
     </aside>
 
@@ -573,7 +588,7 @@
                 <span class="text-xs text-slate-400">ตั้งรอบอัตโนมัติ</span>
               </div>
               <p class="text-[11px] text-slate-400 mt-3 truncate bg-dark-950/60 px-2.5 py-1.5 rounded-lg border border-white/5 font-mono">
-                Cron Jobs: วนตรวจไฟล์ส่ง SCB
+                Cron Jobs: ตรวจสอบและส่งไฟล์อัตโนมัติ
               </p>
             </div>
           </div>
@@ -640,7 +655,7 @@
       <section id="tab-inbound" class="hidden space-y-6">
         <div>
           <h2 class="text-xl font-bold text-white tracking-tight">ตั้งค่า SFTP Server ขาเข้า & จัดการผู้ใช้</h2>
-          <p class="text-xs text-slate-400 mt-0.5">กำหนดพอร์ต โฟลเดอร์จัดเก็บ และจัดการบัญชีผู้ใช้งานสำหรับธนาคาร SCB หรือระบบภายนอก</p>
+          <p class="text-xs text-slate-400 mt-0.5">กำหนดพอร์ต โฟลเดอร์จัดเก็บ และจัดการบัญชีผู้ใช้งานในระบบ</p>
         </div>
 
         <!-- Inbound Configuration Card -->
@@ -673,10 +688,16 @@
             <input type="text" id="inbound-temp-dir" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white" placeholder="C:/.../data/temp">
           </div>
 
-          <button onclick="saveInboundConfig()" class="app-btn app-btn-primary px-5 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 shadow-lg shadow-brand-500/20 active:scale-95">
-            <i class="fa-solid fa-floppy-disk"></i>
-            <span>บันทึกการตั้งค่าขาเข้า</span>
-          </button>
+          <div class="flex items-center justify-end space-x-2 pt-1">
+            <button type="button" onclick="resetInboundConfigForm()" class="app-btn app-btn-secondary px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center space-x-1.5 active:scale-95">
+              <i class="fa-solid fa-rotate-left"></i>
+              <span>ล้างฟอร์ม</span>
+            </button>
+            <button onclick="saveInboundConfig()" class="app-btn app-btn-primary px-5 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 shadow-lg shadow-brand-500/20 active:scale-95">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>บันทึกการตั้งค่าขาเข้า</span>
+            </button>
+          </div>
         </div>
 
         <!-- SFTP Users Management Card -->
@@ -719,12 +740,13 @@
                 </select>
               </div>
               <div class="flex items-center space-x-2">
+                <button type="button" id="btn-cancel-user-edit" onclick="onResetOrCancelUser()" class="app-btn app-btn-secondary px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center space-x-1.5 active:scale-95">
+                  <i id="btn-user-cancel-icon" class="fa-solid fa-rotate-left"></i>
+                  <span id="btn-user-cancel-label">ล้างฟอร์ม</span>
+                </button>
                 <button onclick="addUser()" class="app-btn app-btn-primary flex-1 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center space-x-1.5 shadow-md shadow-brand-500/20">
                   <i class="fa-solid fa-check"></i>
                   <span id="btn-user-submit-text">บันทึกผู้ใช้</span>
-                </button>
-                <button id="btn-cancel-user-edit" onclick="cancelUserEdit()" class="app-btn app-btn-secondary hidden px-3 py-2.5 rounded-xl text-xs">
-                  ยกเลิก
                 </button>
               </div>
             </div>
@@ -759,13 +781,388 @@
           </div>
         </div>
 
+      
+        
       </section>
+
+      
+      <!-- ================= TAB: INBOUND PULL JOBS ================= -->
+      <section id="tab-inbound-pull" class="hidden space-y-6">
+        <div>
+          <h2 class="text-xl font-bold text-white tracking-tight">รอบงานดึงไฟล์อัตโนมัติ (Remote Pull Jobs)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">ระบบเชื่อมต่อเซิร์ฟเวอร์ภายนอกเพื่อดึงไฟล์กลับมาถอดรหัสและจัดเก็บในเครื่องตามรอบเวลา</p>
+        </div>
+
+        <!-- Inbound Remote Pull Jobs Card -->
+        <div class="glass-card rounded-2xl p-6 w-full space-y-5">
+          <div class="flex items-center justify-between pb-3 border-b border-dark-800">
+            <div class="flex items-center space-x-3">
+              <div class="w-8 h-8 rounded-lg bg-cyan-500/10 text-accent-cyan flex items-center justify-center">
+                <i class="fa-solid fa-cloud-arrow-down"></i>
+              </div>
+              <div>
+                <h3 id="pull-job-form-title" class="font-semibold text-white text-sm">ตั้งค่ารอบงานดึงไฟล์ (Remote Pull Job)</h3>
+                <p class="text-[11px] text-slate-400">ดึงไฟล์จากเซิร์ฟเวอร์ปลายทางมาเก็บในเครื่องตามรอบเวลาที่กำหนด</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pull Job Form -->
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่องาน (Job Name)</label>
+                <input type="text" id="pull-job-name" placeholder="เช่น ดึงไฟล์รายงานประจำวัน" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-medium text-slate-300">รอบเวลา Cron (Cron Expression)</label>
+                  <select id="pull-job-cron-preset" onchange="applyCronPreset('pull-job-cron', 'pull-job-cron-preset', 'pull-job-cron-desc')" class="glass-input rounded-lg px-2 py-0.5 text-[11px] text-accent-cyan">
+                    <option value="custom">-- เลือกพรีเซ็ตเวลา (Preset) --</option>
+                    <option value="0 35 8 * * *">SCB Return เช้า (ทุกวัน 08:35 น.)</option>
+                    <option value="0 5 15 * * *">SCB Advice บ่าย (ทุกวัน 15:05 น.)</option>
+                    <option value="0 0,30 6-21 * * *">SCB Payment (ทุก 30 นาที 06:00-21:00)</option>
+                    <option value="0 */5 * * * *">ทุก 5 นาที (Every 5 minutes)</option>
+                    <option value="*/10 * * * * *">ทดสอบ: ทุก 10 วินาที</option>
+                  </select>
+                </div>
+                <input type="text" id="pull-job-cron" oninput="updateCronDesc('pull-job-cron', 'pull-job-cron-desc')" value="0 35 8 * * *" placeholder="0 35 8 * * *" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+                <p id="pull-job-cron-desc" class="text-[11px] text-accent-cyan mt-1"></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">โปรโตคอลต้นทาง</label>
+                <select id="pull-job-proto" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+                  <option value="sftp">SFTP (SSH)</option>
+                  <option value="ftp">FTP</option>
+                  <option value="ftps">FTPS (Explicit TLS)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Remote Host</label>
+                <input type="text" id="pull-job-host" placeholder="sftp.example.com" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Remote Port</label>
+                <input type="number" id="pull-job-port" value="22" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Remote Username</label>
+                <input type="text" id="pull-job-user" placeholder="username" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Remote Password</label>
+                <input type="password" id="pull-job-pass" placeholder="Password" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">โฟลเดอร์ต้นทาง (Remote Path)</label>
+                <input type="text" id="pull-job-remote-dir" placeholder="/remote/inbound/path" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">รูปแบบไฟล์ (Pattern Matching)</label>
+                <input type="text" id="pull-job-pattern" value="*.*" placeholder="*.* หรือ *.gpg" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">โฟลเดอร์ปลายทางในเครื่อง (Local Destination Directory)</label>
+                <input type="text" id="pull-job-local-dir" placeholder="C:/data/inbound" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+            </div>
+
+            <!-- Inbound Pairing & PGP Decryption Settings -->
+            <div class="rounded-xl border border-white/10 bg-dark-900/60 p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="pull-job-require-ctrl" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer">
+                  <input id="pull-job-require-ctrl" type="checkbox" checked class="h-4 w-4 accent-brand-500">
+                  <span>รอให้พบไฟล์ควบคุม (.ctrl) ก่อนจึงเริ่มดาวน์โหลด</span>
+                </label>
+                <label for="pull-job-decrypt-enabled" class="inline-flex items-center gap-2 text-xs font-semibold text-accent-cyan cursor-pointer">
+                  <input id="pull-job-decrypt-enabled" type="checkbox" onchange="togglePullJobPGPPanel()" class="h-4 w-4 accent-cyan-500">
+                  <span>ถอดรหัส PGP อัตโนมัติ (Auto Decrypt .gpg -> Plaintext)</span>
+                </label>
+              </div>
+
+              <div id="pull-job-pgp-panel" class="hidden space-y-3 pt-2 border-t border-dark-800">
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1.5">กุญแจส่วนตัว (Private Key สำหรับถอดรหัส)</label>
+                  <textarea id="pull-job-priv-key" rows="3" placeholder="-----BEGIN PGP PRIVATE KEY BLOCK-----" class="w-full glass-input rounded-xl p-2.5 text-[11px] font-mono text-white"></textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1.5">Passphrase สำหรับ Private Key (ถ้ามี)</label>
+                  <input type="password" id="pull-job-passphrase" placeholder="Passphrase" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <div class="flex items-center gap-4">
+                <label for="pull-job-enabled" class="inline-flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer">
+                  <input id="pull-job-enabled" type="checkbox" checked class="h-4 w-4 accent-brand-500 rounded">
+                  <span>เปิดใช้งานรอบงานนี้ (Active)</span>
+                </label>
+                <div class="flex items-center gap-2 text-xs text-slate-400">
+                  <span>หลังดึงไฟล์สำเร็จ:</span>
+                  <select id="pull-job-post-action" class="glass-input rounded-lg px-2 py-1 text-xs text-white">
+                    <option value="none">คงไฟล์ไว้ที่เดิม (None)</option>
+                    <option value="delete">ลบไฟล์จากเซิร์ฟเวอร์ต้นทาง (Delete)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-center space-x-2">
+                <button type="button" id="btn-cancel-pull-edit" onclick="onResetOrCancelPullJob()" class="app-btn app-btn-secondary px-4 py-2 rounded-xl font-semibold text-xs flex items-center space-x-1.5 active:scale-95">
+                  <i id="btn-pull-cancel-icon" class="fa-solid fa-rotate-left"></i>
+                  <span id="btn-pull-cancel-label">ล้างฟอร์ม</span>
+                </button>
+                <button type="button" onclick="testPullConnection()" class="app-btn app-btn-info px-4 py-2 rounded-xl text-xs flex items-center space-x-1.5">
+                  <i class="fa-solid fa-plug-circle-check"></i>
+                  <span>ทดสอบการเชื่อมต่อ</span>
+                </button>
+                <button type="button" onclick="savePullJob()" class="app-btn app-btn-primary px-5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-md shadow-brand-500/20">
+                  <i class="fa-solid fa-floppy-disk"></i>
+                  <span id="btn-pull-save-text">บันทึกรอบดึงไฟล์</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Pull Jobs Table Card -->
+        <div class="glass-card rounded-2xl p-6">
+          <div class="flex items-center justify-between pb-3 border-b border-dark-800 mb-4">
+            <h3 class="font-semibold text-white text-sm">รายการรอบงานดึงไฟล์ทั้งหมด (Registered Pull Jobs)</h3>
+            <span class="text-xs text-slate-400">ควบคุมด้วย Go Cron Engine</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full table-fixed text-left text-xs">
+              <thead class="bg-dark-950/70 text-slate-400 font-semibold border-b border-dark-800">
+                <tr>
+                  <th class="py-2 px-3 w-[26%] whitespace-nowrap">ชื่องาน</th>
+                  <th class="py-2 px-3 w-[14%] whitespace-nowrap">รอบเวลา Cron</th>
+                  <th class="py-2 px-3 w-[23%] whitespace-nowrap">โฟลเดอร์ต้นทาง (Remote Path)</th>
+                  <th class="py-2 px-3 w-[12%] whitespace-nowrap">โหมดถอดรหัส</th>
+                  <th class="py-2 px-3 w-[10%] whitespace-nowrap">สถานะล่าสุด</th>
+                  <th class="py-2 px-3 w-[15%] text-right whitespace-nowrap">การจัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="pull-job-list-table" class="divide-y divide-dark-800/60 font-mono">
+                <tr><td colspan="6" class="p-6 text-center text-slate-500">ยังไม่มีรอบดึงไฟล์ (คลิกบันทึกด้านบน)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+
+      <!-- ================= TAB: ACCOUNT RELAY BRIDGE ================= -->
+      <section id="tab-account-bridge" class="hidden space-y-6">
+        <div>
+          <h2 class="text-xl font-bold text-white tracking-tight">ส่งต่อไฟล์ข้ามบัญชี (Account Relay Bridge)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">ตรวจจับไฟล์ที่อัปโหลดเข้ามา แล้วส่งต่อไปยังบัญชีปลายทางอัตโนมัติ</p>
+        </div>
+
+        <!-- Account-to-Account Relay Bridge Card -->
+        <div class="glass-card rounded-2xl p-6 w-full space-y-5">
+          <div class="flex items-center justify-between pb-3 border-b border-dark-800">
+            <div class="flex items-center space-x-3">
+              <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-brand-400 flex items-center justify-center">
+                <i class="fa-solid fa-arrows-split-up-and-left fa-rotate-90"></i>
+              </div>
+              <div>
+                <h3 id="bridge-form-title" class="font-semibold text-white text-sm">ตั้งค่าการส่งต่อไฟล์ (Account Relay Bridge)</h3>
+                <p class="text-[11px] text-slate-400">ส่งต่อไฟล์ระหว่างบัญชีผู้ใช้ในระบบ พร้อมตัวเลือกการเข้ารหัสไฟล์</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bridge Form -->
+          <form id="bridge-form" class="space-y-4" onsubmit="return false;">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่องานเชื่อมต่อ (Bridge Name)</label>
+                <input type="text" id="bridge-name" placeholder="เช่น ส่งต่อไฟล์ระหว่างบัญชี A ไป B" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">รูปแบบไฟล์ที่ตรวจจับ (File Pattern)</label>
+                <input type="text" id="bridge-file-pattern" placeholder="*.* หรือ *.txt" value="*.*" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">บัญชีต้นทาง (Source Account)</label>
+                <select id="bridge-source-user" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+                  <option value="">-- เลือกบัญชีผู้ใช้ต้นทาง --</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">บัญชีปลายทาง (Target Account)</label>
+                <select id="bridge-target-user" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+                  <option value="">-- เลือกบัญชีผู้ใช้ปลายทาง --</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">การจัดการไฟล์ต้นทาง (Post Action)</label>
+                <select id="bridge-post-action" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+                  <option value="archive">ย้ายเข้า archive/ (แนะนำ)</option>
+                  <option value="delete">ลบไฟล์ต้นทางทันที</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- PGP Option Toggle Card -->
+            <div class="rounded-xl border border-white/10 bg-dark-950/40 p-4 space-y-4">
+              <div class="flex items-center justify-between">
+                <label for="bridge-pgp-enabled" class="inline-flex items-center gap-2.5 cursor-pointer">
+                  <input id="bridge-pgp-enabled" type="checkbox" onchange="toggleBridgePGPPanel()" class="h-4 w-4 accent-brand-500">
+                  <span class="text-xs font-semibold text-slate-200">เปิดใช้งานการเข้ารหัส PGP (PGP Encryption)</span>
+                </label>
+                <span class="text-[11px] text-slate-400">สร้างหรือใส่ Key เพื่อเข้ารหัสไฟล์ก่อนส่งข้ามบัญชี</span>
+              </div>
+
+              <!-- Collapsible PGP Panel -->
+              <div id="bridge-pgp-panel" class="hidden space-y-4 pt-3 border-t border-dark-800">
+                <!-- Public Key (Used to encrypt files for PTVN) -->
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label class="block text-xs font-medium text-slate-300">
+                      กุญแจสาธารณะ (Public Key - ใช้เข้ารหัสไฟล์) <span class="text-rose-400">*</span>
+                    </label>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button type="button" onclick="openGeneratePGPModal('bridge')" class="text-[11px] text-purple-400 hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>สร้างคู่กุญแจใหม่</span>
+                      </button>
+                      <button type="button" onclick="document.getElementById('bridge-pgp-public-file').click()" class="text-[11px] text-accent-cyan hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-file-import"></i>
+                        <span>นำเข้าจากไฟล์ .asc/.key</span>
+                      </button>
+                      <input type="file" id="bridge-pgp-public-file" accept=".asc,.key,.pub,.pgp,.txt" onchange="importPGPKeyFile(event, 'bridge-pgp-recipient-pubkey', () => validatePGPPublicKey('bridge-pgp-recipient-pubkey', 'bridge-pgp-public-status'))" class="hidden">
+                      <button type="button" onclick="copyPGPKey('bridge-pgp-recipient-pubkey', 'Public Key')" class="text-[11px] text-brand-400 hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-copy"></i>
+                        <span>คัดลอก Public Key</span>
+                      </button>
+                      <button type="button" onclick="downloadPGPKey('bridge-pgp-recipient-pubkey', document.getElementById('bridge-name').value || 'bridge', 'public_key')" class="text-[11px] text-accent-cyan hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-file-export"></i>
+                        <span>ส่งออกไฟล์ Public Key</span>
+                      </button>
+                      <button type="button" onclick="validatePGPPublicKey('bridge-pgp-recipient-pubkey', 'bridge-pgp-public-status')" class="text-[11px] text-brand-400 hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>ตรวจสอบ Key</span>
+                      </button>
+                    </div>
+                  </div>
+                  <textarea id="bridge-pgp-recipient-pubkey" onblur="this.value = normalizePGPArmor(this.value)" rows="4" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----&#10;&#10;...&#10;-----END PGP PUBLIC KEY BLOCK-----" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white resize-y"></textarea>
+                  <p class="text-[11px] text-slate-400 mt-1">ใช้สำหรับเข้ารหัสไฟล์ก่อนส่งต่อไปยังบัญชีปลายทาง (กดสร้างกุญแจใหม่ หรือนำเข้าไฟล์ที่มีอยู่ได้)</p>
+                  <p id="bridge-pgp-public-status" class="text-xs min-h-3 mt-1"></p>
+                </div>
+
+                <!-- Private Key (Given to recipient/PTVN to decrypt, or for Sign) -->
+                <div class="pt-2 border-t border-dark-800/60">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label class="block text-xs font-medium text-slate-300">
+                      กุญแจส่วนตัว (Private Key - มอบให้ปลายทางใช้ถอดรหัส หรือใช้ Sign กำกับ)
+                    </label>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button type="button" onclick="copyPGPKey('bridge-pgp-signer-privkey', 'Private Key')" class="text-[11px] text-brand-400 hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-copy"></i>
+                        <span>คัดลอก Private Key</span>
+                      </button>
+                      <button type="button" onclick="downloadPGPKey('bridge-pgp-signer-privkey', document.getElementById('bridge-name').value || 'bridge', 'private_key')" class="text-[11px] text-accent-cyan hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-file-export"></i>
+                        <span>ส่งออกไฟล์ Private Key</span>
+                      </button>
+                      <button type="button" onclick="document.getElementById('bridge-pgp-signer-file').click()" class="text-[11px] text-accent-cyan hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-file-import"></i>
+                        <span>นำเข้าจากไฟล์</span>
+                      </button>
+                      <input type="file" id="bridge-pgp-signer-file" accept=".asc,.key,.priv,.pgp,.txt" onchange="importPGPKeyFile(event, 'bridge-pgp-signer-privkey')" class="hidden">
+                    </div>
+                  </div>
+                  <div class="relative">
+                    <textarea id="bridge-pgp-signer-privkey" onblur="this.value = normalizePGPArmor(this.value)" rows="4" placeholder="-----BEGIN PGP PRIVATE KEY BLOCK-----&#10;...&#10;-----END PGP PRIVATE KEY BLOCK-----" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white resize-y"></textarea>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-1">นำ Private Key นี้ไปมอบให้ปลายทางเพื่อใช้ถอดรหัส หรือใช้เป็น Signer Key ฝั่งเรา</p>
+                </div>
+
+                <!-- Passphrase & File Extension -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-dark-800/60">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">รหัสผ่าน Private Key (Passphrase ถ้ามี)</label>
+                    <div class="relative">
+                      <input type="password" id="bridge-pgp-signer-passphrase" placeholder="Passphrase" class="w-full glass-input rounded-xl p-2.5 pr-10 text-xs font-mono text-white">
+                      <button type="button" id="toggle-bridge-pgp-passphrase" onclick="togglePassphraseVisibility('bridge-pgp-signer-passphrase', 'toggle-bridge-pgp-passphrase')" aria-label="แสดงรหัสผ่าน" aria-pressed="false" title="แสดงรหัสผ่าน" class="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-white transition">
+                        <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">นามสกุลไฟล์หลังเข้ารหัส (File Extension)</label>
+                    <input type="text" id="bridge-pgp-ext" value=".gpg" placeholder=".gpg" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <label for="bridge-enabled" class="inline-flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer">
+                <input type="checkbox" id="bridge-enabled" checked class="h-4 w-4 accent-brand-500 rounded">
+                <span>เปิดใช้งานรอบงานนี้ (Active)</span>
+              </label>
+              <div class="flex items-center space-x-2">
+                <button type="button" id="btn-cancel-bridge-edit" onclick="onResetOrCancelBridge()" class="app-btn app-btn-secondary px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center space-x-1.5 active:scale-95">
+                  <i id="btn-bridge-cancel-icon" class="fa-solid fa-rotate-left"></i>
+                  <span id="btn-bridge-cancel-label">ล้างฟอร์ม</span>
+                </button>
+                <button type="button" onclick="saveBridge()" class="app-btn app-btn-primary px-5 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 shadow-lg shadow-brand-500/20 active:scale-95">
+                  <i id="bridge-save-icon" class="fa-solid fa-plus"></i>
+                  <span id="btn-bridge-save-text">บันทึกงานส่งต่อ (Save Bridge)</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Account Bridges Table Card -->
+        <div class="glass-card rounded-2xl p-6">
+          <div class="flex items-center justify-between pb-3 border-b border-dark-800 mb-4">
+            <h3 class="font-semibold text-white text-sm">รายการการส่งต่อข้ามบัญชีทั้งหมด (Registered Bridges)</h3>
+            <span class="text-xs text-slate-400">ควบคุมด้วย Realtime File Relay Engine</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full table-fixed text-left text-xs">
+              <thead class="bg-dark-950/70 text-slate-400 font-semibold border-b border-dark-800">
+                <tr>
+                  <th class="py-2 px-3 w-[28%] whitespace-nowrap">ชื่องาน</th>
+                  <th class="py-2 px-3 w-[22%] whitespace-nowrap">การส่งต่อ (ต้นทาง → ปลายทาง)</th>
+                  <th class="py-2 px-3 w-[18%] whitespace-nowrap">โหมดความปลอดภัย</th>
+                  <th class="py-2 px-3 w-[12%] whitespace-nowrap">สถานะล่าสุด</th>
+                  <th class="py-2 px-3 w-[20%] text-right whitespace-nowrap">การจัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="bridge-list-table" class="divide-y divide-dark-800/60 font-mono">
+                <tr><td colspan="5" class="p-6 text-center text-slate-500">กำลังโหลดรายการงานส่งต่อ...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
 
       <!-- ================= TAB 3: OUTBOUND JOBS ================= -->
       <section id="tab-outbound" class="hidden space-y-6">
         <div>
           <h2 class="text-xl font-bold text-white tracking-tight">รอบงานส่งออกไฟล์ (Outbound Push Jobs)</h2>
-          <p class="text-xs text-slate-400 mt-0.5">ระบบ Cron Job อัตโนมัติสำหรับดึงไฟล์ในเครื่องส่งไปยังธนาคาร SCB หรือ SFTP ปลายทาง</p>
+          <p class="text-xs text-slate-400 mt-0.5">ระบบส่งไฟล์ในเครื่องไปยังเซิร์ฟเวอร์ปลายทางอัตโนมัติตามรอบเวลาที่กำหนด</p>
         </div>
 
         <!-- Add Job Form Card -->
@@ -780,11 +1177,23 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่องาน (Job Name)</label>
-              <input type="text" id="job-name" placeholder="เช่น ส่งรายงาน SCB ประจำวัน" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+              <input type="text" id="job-name" placeholder="เช่น ส่งรายงานประจำวัน" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1.5">รอบเวลา Cron (Cron Expression)</label>
-              <input type="text" id="job-cron" value="*/5 * * * * *" placeholder="*/5 * * * * * (ทุก 5 วินาที)" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-medium text-slate-300">รอบเวลา Cron (Cron Expression)</label>
+                <select id="job-cron-preset" onchange="applyCronPreset('job-cron', 'job-cron-preset', 'job-cron-desc')" class="glass-input rounded-lg px-2 py-0.5 text-[11px] text-accent-cyan">
+                  <option value="custom">-- เลือกพรีเซ็ตเวลา (Preset) --</option>
+                  <option value="0 0,30 6-21 * * *">SCB Payment (ทุก 30 นาที 06:00-21:00)</option>
+                  <option value="0 35 8 * * *">SCB Return เช้า (ทุกวัน 08:35 น.)</option>
+                  <option value="0 5 15 * * *">SCB Advice บ่าย (ทุกวัน 15:05 น.)</option>
+                  <option value="0 */5 * * * *">ทุก 5 นาที (Every 5 minutes)</option>
+                  <option value="0 */1 * * * *">ทุก 1 นาที (Every 1 minute)</option>
+                  <option value="*/5 * * * * *">ทดสอบ: ทุก 5 วินาที</option>
+                </select>
+              </div>
+              <input type="text" id="job-cron" oninput="updateCronDesc('job-cron', 'job-cron-desc')" value="*/5 * * * * *" placeholder="*/5 * * * * *" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              <p id="job-cron-desc" class="text-[11px] text-accent-cyan mt-1"></p>
             </div>
           </div>
 
@@ -805,6 +1214,28 @@
             </div>
           </div>
           <p class="text-[11px] text-slate-500 -mt-2">เลือกผู้ใช้เพื่อส่งไฟล์จากโฟลเดอร์ส่วนตัวของผู้ใช้นั้น หรือเลือกกำหนดโฟลเดอร์เอง · บัญชีปลายทาง (Remote Username) ตั้งค่าแยกต่างหาก</p>
+          <!-- Control File Pairing Section -->
+          <div class="rounded-xl border border-white/10 bg-dark-900/60 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="job-require-ctrl" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer">
+                <input id="job-require-ctrl" type="checkbox" onchange="toggleOutboundCtrlOptions()" class="h-4 w-4 accent-brand-500">
+                <span>ตรวจสอบคู่ไฟล์ควบคุมก่อนส่ง (Require Companion Control File: e.g. .ctrl)</span>
+              </label>
+              <span class="text-[11px] text-slate-400">ป้องกันการส่งไฟล์ไม่สมบูรณ์ (Control File Verification)</span>
+            </div>
+            <div id="job-ctrl-options" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-dark-800">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">นามสกุลไฟล์ควบคุม (Control File Extension)</label>
+                <input type="text" id="job-ctrl-ext" value=".ctrl" placeholder=".ctrl" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+              <div class="flex items-center pt-5">
+                <label for="job-strict-order" class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <input id="job-strict-order" type="checkbox" checked class="h-4 w-4 accent-brand-500">
+                  <span>ส่งไฟล์ข้อมูลหลักก่อนจนสำเร็จ 100% แล้วจึงส่งไฟล์ควบคุมตามไป (Strict Ordering)</span>
+                </label>
+              </div>
+            </div>
+          </div>
 
           <div class="grid grid-cols-3 gap-4">
             <div>
@@ -845,10 +1276,6 @@
             </div>
           </div>
 
-          <label for="job-enabled" class="inline-flex items-center gap-2.5 rounded-xl border border-white/10 bg-dark-950/40 px-3.5 py-2.5 text-xs font-medium text-slate-200 cursor-pointer">
-            <input id="job-enabled" type="checkbox" checked class="h-4 w-4 accent-brand-500">
-            <span>Active — <span class="text-slate-400">เปิดใช้งานรอบงานตาม Cron</span></span>
-          </label>
 
           <!-- PGP Encryption Settings -->
           <div class="rounded-xl border border-white/10 bg-dark-950/40 p-4 space-y-4">
@@ -949,13 +1376,17 @@
 
           <div class="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
+              <label for="job-enabled" class="inline-flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer">
+                <input id="job-enabled" type="checkbox" checked class="h-4 w-4 accent-brand-500 rounded">
+                <span>เปิดใช้งานรอบงานนี้ (Active)</span>
+              </label>
+              <p id="job-test-result" class="text-xs text-slate-400 min-h-4" role="status" aria-live="polite"></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
               <button type="button" id="job-cancel-edit" onclick="onResetOrCancelJob()" class="app-btn app-btn-secondary px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center space-x-1.5 active:scale-95">
                 <i id="job-cancel-icon" class="fa-solid fa-rotate-left"></i>
                 <span id="job-cancel-label">ล้างฟอร์ม</span>
               </button>
-              <p id="job-test-result" class="text-xs text-slate-400 min-h-4" role="status" aria-live="polite"></p>
-            </div>
-            <div class="flex flex-wrap gap-2">
               <button id="job-test-button" onclick="testOutboundConnection()" class="app-btn app-btn-info px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center space-x-2 active:scale-95">
                 <i class="fa-solid fa-plug-circle-check"></i>
                 <span>Test Connection</span>
@@ -1083,16 +1514,16 @@
 
       </section>
 
-      <!-- Dedicated outbound job history; independent from the global Audit Logs view. -->
+      <!-- Dedicated job & user history; independent from the global Audit Logs view. -->
       <section id="tab-job-logs" class="hidden space-y-6">
         <div class="flex items-center justify-between gap-4">
           <div>
-            <h2 id="job-logs-title" class="text-xl font-bold text-white tracking-tight">ประวัติการส่งไฟล์</h2>
+            <h2 id="job-logs-title" class="text-xl font-bold text-white tracking-tight">ประวัติการทำงาน</h2>
             <p id="job-logs-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="switchTab('outbound')" class="app-btn app-btn-secondary px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-arrow-left mr-1.5"></i><span id="job-logs-back-label">กลับไปหน้าส่งออก</span></button>
-            <button type="button" onclick="loadOutboundJobLogs()" class="app-btn app-btn-secondary px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-rotate-right mr-1.5"></i><span id="job-logs-refresh-label">รีเฟรช</span></button>
+            <button type="button" onclick="navigateBackFromJobLogs()" class="app-btn app-btn-secondary px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-arrow-left mr-1.5"></i><span id="job-logs-back-label">กลับ</span></button>
+            <button type="button" onclick="loadJobLogsUnified()" class="app-btn app-btn-secondary px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-rotate-right mr-1.5"></i><span id="job-logs-refresh-label">รีเฟรช</span></button>
           </div>
         </div>
         <div class="glass-card rounded-2xl p-6 overflow-hidden">
@@ -1106,7 +1537,12 @@
             <table class="w-full min-w-[1000px] table-fixed text-left text-xs">
               <colgroup><col style="width:18%"><col style="width:9%"><col style="width:19%"><col style="width:31%"><col style="width:11%"><col style="width:12%"></colgroup>
               <thead class="bg-dark-950/70 text-slate-400 font-semibold border-b border-dark-800"><tr>
-                <th class="py-2 px-3">วัน/เวลา</th><th class="py-2 px-3">โปรโตคอล</th><th class="py-2 px-3">ผู้ใช้ / IP</th><th class="py-2 px-3">ไฟล์ / รายละเอียด</th><th class="py-2 px-3">SHA-256 Hash</th><th class="py-2 px-3">สถานะ</th>
+                <th class="py-2 px-3" id="job-logs-th-1">วัน/เวลา</th>
+                <th class="py-2 px-3" id="job-logs-th-2">โปรโตคอล</th>
+                <th class="py-2 px-3" id="job-logs-th-3">ผู้ใช้ / IP</th>
+                <th class="py-2 px-3" id="job-logs-th-4">ไฟล์ / รายละเอียด</th>
+                <th class="py-2 px-3" id="job-logs-th-5">SHA-256 Hash</th>
+                <th class="py-2 px-3" id="job-logs-th-6">สถานะ</th>
               </tr></thead>
               <tbody id="job-logs-table" class="divide-y divide-dark-800/60 font-mono text-[11px]"><tr><td colspan="6" class="p-6 text-center text-slate-500">เลือกงานเพื่อดูประวัติ</td></tr></tbody>
             </table>
@@ -1195,6 +1631,24 @@
             </div>
             <span class="shrink-0 inline-flex items-center gap-2 text-xs font-semibold text-slate-300 group-hover:text-white"><span>จัดการ</span><i class="fa-solid fa-chevron-right text-[10px]"></i></span>
           </button>
+
+          <section class="glass-card rounded-2xl p-6 xl:col-span-2 border border-emerald-500/20">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-database"></i></span>
+                <div>
+                  <h3 class="font-bold text-white">สร้างชุดข้อมูลเริ่มต้นระบบ (Initial Data Seeding)</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">สร้างบัญชีผู้ใช้งาน DEV & PROD, สิทธิ์โฟลเดอร์, งาน Outbound/Pull และ Relay Bridge พร้อมสุ่มรหัสผ่านอัตโนมัติ</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-seed-database" onclick="confirmAndSeedDatabase()" class="app-btn app-btn-primary px-5 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 shadow-lg shadow-brand-500/20 active:scale-95 shrink-0" type="button">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  <span id="btn-seed-database-text">สร้างชุดข้อมูลเริ่มต้น (Seed Database)</span>
+                </button>
+              </div>
+            </div>
+          </section>
 
           <section class="glass-card rounded-2xl p-6 xl:col-span-2">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -1402,6 +1856,73 @@
     </div>
   </div>
 
+  <!-- Modal: Initial Seed Result -->
+  <div id="seed-result-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl glass-card rounded-2xl p-6 shadow-2xl border border-emerald-500/30 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-dark-800 pb-4 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-white">ผลการสร้างชุดข้อมูลเริ่มต้น (Initial Seed Results)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">ระบบได้สร้างบัญชีผู้ใช้งาน สุ่มรหัสผ่านปลอดภัย และตั้งค่าตารางงานมาตรฐานเรียบร้อยแล้ว</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSeedResultModal()" class="text-slate-400 hover:text-white p-2 text-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto space-y-4 pr-1 flex-1">
+        <!-- Warning alert -->
+        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 flex items-start gap-2.5">
+          <i class="fa-solid fa-triangle-exclamation text-amber-400 mt-0.5 shrink-0"></i>
+          <div>
+            <span class="font-bold">สำคัญมาก:</span> กรุณาคัดลอกรหัสผ่านของบัญชีด้านล่างไปจัดเก็บไว้ใน Password Manager หรือบันทึกไว้ในระบบ Odoo ทันที เนื่องจากรหัสผ่านนี้สร้างขึ้นแบบสุ่มด้วยอัลกอริทึม SHA-256 และจะไม่แสดงซ้ำอีก
+          </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">บัญชีผู้ใช้งานที่สร้างขึ้น (Generated Accounts)</h4>
+            <button type="button" onclick="copyAllSeedAccounts()" class="app-btn app-btn-secondary px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1.5 text-accent-cyan hover:text-white" title="คัดลอกรายชื่อบัญชีและรหัสผ่านทั้งหมด">
+              <i class="fa-solid fa-clipboard-list text-xs"></i>
+              <span>คัดลอกทุกบัญชี (Copy All)</span>
+            </button>
+          </div>
+          <div class="space-y-2.5" id="seed-users-container">
+            <!-- Will be populated by JS -->
+          </div>
+        </div>
+
+        <!-- Summary Statistics -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div class="p-3 rounded-xl bg-dark-900/60 border border-white/5">
+            <span class="text-[11px] text-slate-400 block">งานส่งออก (Outbound)</span>
+            <span id="seed-summary-outbound" class="text-sm font-bold text-white mt-0.5 block">2 งาน</span>
+          </div>
+          <div class="p-3 rounded-xl bg-dark-900/60 border border-white/5">
+            <span class="text-[11px] text-slate-400 block">งานดึงเข้า (Pull Jobs)</span>
+            <span id="seed-summary-pull" class="text-sm font-bold text-white mt-0.5 block">4 งาน</span>
+          </div>
+          <div class="p-3 rounded-xl bg-dark-900/60 border border-white/5">
+            <span class="text-[11px] text-slate-400 block">ส่งต่อข้ามบัญชี (Bridges)</span>
+            <span id="seed-summary-bridges" class="text-sm font-bold text-white mt-0.5 block">2 งาน (PGP)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-dark-800 flex justify-end gap-3 mt-4">
+        <button type="button" onclick="closeSeedResultModal()" class="app-btn app-btn-primary px-6 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2">
+          <i class="fa-solid fa-check"></i>
+          <span>รับทราบและปิดหน้าต่าง</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= SCRIPTS & FRONTEND LOGIC ================= -->
   <script src="./locales.js"></script>
   <script>
@@ -1461,7 +1982,7 @@
       await loadStatus();
       if (!isActivated) return;
       if (!isRunning) return;
-      await Promise.all([loadInbound(), loadUsers(), loadJobs(), loadLogs()]);
+      await Promise.all([loadInbound(), loadUsers(), loadJobs(), loadLogs(), loadPullJobs(), loadAccountBridges()]);
     }
 
     function showPinScreen(mode) {
@@ -1964,6 +2485,179 @@
       }
     }
 
+
+    async function confirmAndSeedDatabase() {
+      let hasPin = pinConfigured;
+      if (window.electronAPI?.getPinStatus) {
+        try {
+          const status = await window.electronAPI.getPinStatus();
+          hasPin = status.configured === true;
+        } catch (e) {}
+      }
+
+      if (hasPin) {
+        pinSuccessCallback = () => executeSeedDatabase();
+        openPGPPinModal();
+      } else {
+        const msg = currentLanguage === 'en'
+          ? 'Are you sure you want to initialize and seed database with default accounts and workflows? All current configuration will be replaced.'
+          : 'คุณต้องการสร้างชุดข้อมูลเริ่มต้นระบบ (DEV & PROD) และสุ่มรหัสผ่านผู้ใช้งานใหม่ทั้งหมดหรือไม่? การดำเนินการนี้จะล้างข้อมูลเดิมและตั้งค่าเริ่มต้นใหม่';
+        if (confirm(msg)) {
+          executeSeedDatabase();
+        }
+      }
+    }
+
+    async function executeSeedDatabase() {
+      const btn = document.getElementById('btn-seed-database');
+      const btnText = document.getElementById('btn-seed-database-text');
+      if (btn) {
+        btn.disabled = true;
+        if (btnText) btnText.innerText = currentLanguage === 'en' ? 'Seeding...' : 'กำลังสร้างข้อมูล...';
+      }
+
+      try {
+        let data = null;
+
+        // 1. Try directly calling the API
+        try {
+          const res = await fetch(`${API_BASE}/system/seed`, { method: 'POST' });
+          const contentType = res.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const json = await res.json();
+            if (res.ok && !json.error) {
+              data = json;
+            }
+          }
+        } catch (apiErr) {
+          console.warn('[Seed] API seed call failed, falling back to direct Electron seed:', apiErr);
+        }
+
+        // 2. If API was unavailable or returned non-JSON (older service binary), use Electron direct seed
+        if (!data) {
+          if (window.electronAPI && window.electronAPI.seedDatabase) {
+            data = await window.electronAPI.seedDatabase();
+          } else {
+            throw new Error(currentLanguage === 'en'
+              ? 'Unable to seed database from this environment.'
+              : 'ไม่สามารถสร้างข้อมูลเริ่มต้นได้ในสภาพแวดล้อมนี้');
+          }
+        }
+
+        if (!data || data.error || !data.success) {
+          throw new Error(data?.error || (currentLanguage === 'en' ? 'Seed operation failed' : 'การสร้างชุดข้อมูลเริ่มต้นล้มเหลว'));
+        }
+
+        renderSeedResults(data);
+        showToast(currentLanguage === 'en' ? 'Database seeded successfully' : 'สร้างชุดข้อมูลเริ่มต้นสำเร็จแล้ว', 'success');
+
+        // Reload all data across modules
+        if (typeof loadUsers === 'function') loadUsers();
+        if (typeof loadJobs === 'function') loadJobs();
+        if (typeof loadPullJobs === 'function') loadPullJobs();
+        if (typeof loadAccountBridges === 'function') loadAccountBridges();
+      } catch (err) {
+        console.error('Seed error:', err);
+        showToast((currentLanguage === 'en' ? 'Seed failed: ' : 'เกิดข้อผิดพลาดในการสร้างข้อมูล: ') + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          if (btnText) btnText.innerText = currentLanguage === 'en' ? 'Seed Database' : 'สร้างชุดข้อมูลเริ่มต้น (Seed Database)';
+        }
+      }
+    }
+
+    let cachedSeedData = null;
+
+    function renderSeedResults(data) {
+      cachedSeedData = data;
+      const container = document.getElementById('seed-users-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      (data.users || []).forEach(u => {
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-dark-900/80 border border-white/5 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <button type="button" onclick="copySeedUsername('${escapeHTML(u.username)}')" class="flex items-center gap-1.5 font-bold text-xs text-white hover:text-accent-cyan transition group px-2 py-0.5 rounded bg-dark-800/80 border border-white/10" title="คลิกเพื่อคัดลอก Username: ${escapeHTML(u.username)}">
+                <span>${escapeHTML(u.username)}</span>
+                <i class="fa-regular fa-copy text-[10px] text-slate-400 group-hover:text-accent-cyan"></i>
+              </button>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20 font-medium">${escapeHTML(u.role || '')}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-400 font-mono">${escapeHTML(u.root_dir || '')}</span>
+              <button type="button" onclick="copySeedAccount('${escapeHTML(u.username)}', '${escapeHTML(u.hashed_password)}')" class="text-[11px] text-slate-300 hover:text-white px-2 py-0.5 rounded bg-dark-800/60 hover:bg-dark-700 border border-white/5 transition flex items-center gap-1" title="คัดลอกทั้ง Username และ Password ของบัญชีนี้">
+                <i class="fa-solid fa-clipboard-check text-[10px] text-accent-cyan"></i>
+                <span>คัดลอกทั้งคู่</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" readonly value="${escapeHTML(u.hashed_password)}" id="seed-pass-${u.id}" class="w-full glass-input rounded-lg p-2 text-[11px] font-mono text-emerald-300 bg-dark-950/80 select-all" title="รหัสผ่าน">
+            <button type="button" onclick="copySeedPassword('${escapeHTML(u.hashed_password)}')" class="app-btn app-btn-secondary shrink-0 px-3 py-2 rounded-lg text-xs flex items-center gap-1.5" title="คัดลอกรหัสผ่าน">
+              <i class="fa-regular fa-copy"></i>
+              <span>คัดลอกรหัส</span>
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const outboundElem = document.getElementById('seed-summary-outbound');
+      if (outboundElem) outboundElem.innerText = `${(data.outbound_jobs || []).length} งาน`;
+
+      const pullElem = document.getElementById('seed-summary-pull');
+      if (pullElem) pullElem.innerText = `${(data.inbound_pull_jobs || []).length} งาน`;
+
+      const bridgeElem = document.getElementById('seed-summary-bridges');
+      if (bridgeElem) bridgeElem.innerText = `${(data.account_bridges || []).length} งาน (PGP)`;
+
+      const modal = document.getElementById('seed-result-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function copySeedText(text, successMessage) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMessage || (currentLanguage === 'en' ? 'Copied to clipboard' : 'คัดลอกเรียบร้อยแล้ว'), 'success');
+        });
+      } else {
+        prompt('Copy:', text);
+      }
+    }
+
+    function copySeedUsername(username) {
+      copySeedText(username, currentLanguage === 'en' ? `Username @${username} copied` : `คัดลอก Username: ${username} เรียบร้อยแล้ว`);
+    }
+
+    function copySeedPassword(text) {
+      copySeedText(text, currentLanguage === 'en' ? 'Password copied to clipboard' : 'คัดลอกรหัสผ่านเรียบร้อยแล้ว');
+    }
+
+    function copySeedAccount(username, password) {
+      const text = `Username: ${username}\nPassword: ${password}`;
+      copySeedText(text, currentLanguage === 'en' ? `Account @${username} copied` : `คัดลอกข้อมูลบัญชี ${username} (Username + Password) เรียบร้อยแล้ว`);
+    }
+
+    function copyAllSeedAccounts() {
+      if (!cachedSeedData || !Array.isArray(cachedSeedData.users) || !cachedSeedData.users.length) {
+        showToast('ไม่พบข้อมูลบัญชีสำหรับคัดลอก', 'warning');
+        return;
+      }
+      const lines = cachedSeedData.users.map(u => {
+        return `[${u.role || 'SFTP'}]\nUsername: ${u.username}\nPassword: ${u.hashed_password}\nFolder: ${u.root_dir}\n`;
+      }).join('\n---\n\n');
+      copySeedText(lines, currentLanguage === 'en' ? 'All accounts copied to clipboard' : 'คัดลอกข้อมูลทุกบัญชีทั้งหมดเรียบร้อยแล้ว');
+    }
+
+    function closeSeedResultModal() {
+      const modal = document.getElementById('seed-result-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     async function deactivateProductLicense() {
       const message = currentLanguage === 'en'
         ? 'Remove the license from this computer? Licensed services will stop. The same key can be entered again on this computer.'
@@ -2157,7 +2851,7 @@
 
     // Consolidated Sidebar Navigation Switcher
     function switchTab(tab) {
-      const tabs = ['dashboard', 'inbound', 'outbound', 'logs', 'job-logs', 'settings'];
+      const tabs = ['dashboard', 'inbound', 'outbound', 'inbound-pull', 'account-bridge', 'logs', 'job-logs', 'settings'];
       if (!tabs.includes(tab)) return;
       tabs.forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
@@ -2178,10 +2872,11 @@
         targetNav.setAttribute('aria-current', 'page');
       }
       if (tab === 'job-logs') {
-        const outboundNav = document.getElementById('nav-outbound');
-        if (outboundNav) {
-          outboundNav.classList.add('nav-active');
-          outboundNav.setAttribute('aria-current', 'page');
+        const activeNavId = currentLogBackTab ? `nav-${currentLogBackTab}` : 'nav-outbound';
+        const activeNav = document.getElementById(activeNavId);
+        if (activeNav) {
+          activeNav.classList.add('nav-active');
+          activeNav.setAttribute('aria-current', 'page');
         }
       }
 
@@ -2189,7 +2884,9 @@
         logsPage = 1;
         loadLogs();
       }
-      if (tab === 'job-logs' && appUnlocked && isActivated) loadOutboundJobLogs();
+      if (tab === 'inbound' && appUnlocked && isActivated) { loadInbound(); loadUsers(); }
+      if (tab === 'inbound-pull' && appUnlocked && isActivated) { loadPullJobs(); }
+      if (tab === 'account-bridge' && appUnlocked && isActivated) { loadAccountBridges(); populateBridgeUserDropdowns(); }
       if (tab === 'outbound' && appUnlocked && isActivated) loadOutboundSourceOptions();
       if (tab === 'settings') showSettingsHome();
 
@@ -2602,6 +3299,7 @@
         if (res.ok) {
           const users = await res.json() || [];
           cachedUsers = users;
+          populateBridgeUserDropdowns();
           document.getElementById('sftp-log-users').innerHTML = users.map(user => `<option value="${escapeHTML(user.username)}"></option>`).join('');
           const table = document.getElementById('user-list-table');
           if (users.length === 0) {
@@ -2616,7 +3314,7 @@
                   <div class="w-6 h-6 rounded-md bg-blue-500/10 text-accent-blue flex items-center justify-center text-[10px]">
                     <i class="fa-solid fa-user"></i>
                   </div>
-                  <span>${u.username}</span>
+                  <button type="button" onclick="showUserLogs('${escapeHTML(u.username)}')" aria-label="${currentLanguage === 'en' ? 'View activity logs for user ' : 'ดู Log การทำงานของผู้ใช้ '}${escapeHTML(u.username)}" title="${currentLanguage === 'en' ? 'View this user’s activity logs' : 'คลิกเพื่อดู Log การทำงานของผู้ใช้นี้'}" class="truncate text-left hover:text-accent-cyan hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-400 font-semibold text-white">${escapeHTML(u.username)}</button>
                 </div>
               </td>
               <td class="py-1.5 px-3 text-slate-400 text-xs">
@@ -2649,8 +3347,16 @@
               </td>
             </tr>
           `).join('');
+        } else {
+          const table = document.getElementById('user-list-table');
+          if (table) table.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-400"><i class="fa-solid fa-circle-exclamation mr-1.5"></i>${currentLanguage === 'en' ? 'Unable to load users' : 'โหลดรายชื่อผู้ใช้ไม่สำเร็จ'}</td></tr>`;
         }
-      } catch (e) {}
+      } catch (e) {
+        const table = document.getElementById('user-list-table');
+        if (table) {
+          table.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-400"><i class="fa-solid fa-circle-exclamation mr-1.5"></i>${currentLanguage === 'en' ? 'Unable to load users' : 'โหลดรายชื่อผู้ใช้ไม่สำเร็จ'}: ${escapeHTML(e.message || String(e))}</td></tr>`;
+        }
+      }
     }
 
     // Add or Update User
@@ -2708,7 +3414,10 @@
       document.getElementById('user-password').focus();
       document.getElementById('user-password').placeholder = 'กรอกรหัสผ่านใหม่';
       document.getElementById('btn-user-submit-text').innerText = 'บันทึกการเปลี่ยนแปลง';
-      document.getElementById('btn-cancel-user-edit').classList.remove('hidden');
+      const cancelLabel = document.getElementById('btn-user-cancel-label');
+      if (cancelLabel) cancelLabel.innerText = currentLanguage === 'en' ? 'Cancel' : 'ยกเลิก';
+      const cancelIcon = document.getElementById('btn-user-cancel-icon');
+      if (cancelIcon) cancelIcon.className = 'fa-solid fa-xmark';
     }
 
     function cancelUserEdit() {
@@ -2727,7 +3436,23 @@
       document.getElementById('user-password').placeholder = 'Password (รหัสผ่าน)';
       setUserPasswordVisibility(false);
       document.getElementById('btn-user-submit-text').innerText = 'บันทึกผู้ใช้';
-      document.getElementById('btn-cancel-user-edit').classList.add('hidden');
+      const cancelLabel = document.getElementById('btn-user-cancel-label');
+      if (cancelLabel) cancelLabel.innerText = currentLanguage === 'en' ? 'Clear Form' : 'ล้างฟอร์ม';
+      const cancelIcon = document.getElementById('btn-user-cancel-icon');
+      if (cancelIcon) cancelIcon.className = 'fa-solid fa-rotate-left';
+    }
+
+    function onResetOrCancelUser() {
+      const isEditing = Boolean(editingUser);
+      cancelUserEdit();
+      if (!isEditing) {
+        showToast(currentLanguage === 'en' ? 'Form reset to defaults' : 'คืนค่าเริ่มต้นฟอร์มเรียบร้อยแล้ว', 'info');
+      }
+    }
+
+    async function resetInboundConfigForm() {
+      await loadInboundConfig();
+      showToast(currentLanguage === 'en' ? 'Form reset to defaults' : 'คืนค่าเริ่มต้นฟอร์มเรียบร้อยแล้ว', 'info');
     }
 
     function toggleUserPassword() {
@@ -3043,10 +3768,124 @@
       }
     }
 
-    function openGeneratePGPModal() {
-      document.getElementById('pgp-gen-name').value = document.getElementById('job-name').value.trim() || 'Odoo SCB Bridge';
+    
+    // Reusable PGP Helper Component
+    let pgpGenerateTarget = 'outbound'; // 'outbound' | 'bridge'
+
+    function togglePassphraseVisibility(inputId, toggleBtnId) {
+      const input = document.getElementById(inputId);
+      const btn = document.getElementById(toggleBtnId);
+      if (!input || !btn) return;
+      const icon = btn.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        if (icon) {
+          icon.classList.remove('fa-eye');
+          icon.classList.add('fa-eye-slash');
+        }
+      } else {
+        input.type = 'password';
+        if (icon) {
+          icon.classList.remove('fa-eye-slash');
+          icon.classList.add('fa-eye');
+        }
+      }
+    }
+
+    function copyPGPKey(targetId, keyLabel = 'Key') {
+      const el = document.getElementById(targetId);
+      const key = el ? el.value.trim() : '';
+      if (!key) {
+        showToast(currentLanguage === 'en' ? `No ${keyLabel} to copy` : `ไม่มี ${keyLabel} ให้คัดลอก`, 'error');
+        return;
+      }
+      navigator.clipboard.writeText(key).then(() => {
+        showToast(currentLanguage === 'en' ? `${keyLabel} copied to clipboard` : `คัดลอก ${keyLabel} เรียบร้อยแล้ว`, 'success');
+      }).catch(() => {
+        showToast(currentLanguage === 'en' ? 'Failed to copy to clipboard' : 'คัดลอกไม่สำเร็จ', 'error');
+      });
+    }
+
+    function downloadPGPKey(targetId, filenamePrefix = 'key', keyType = 'key') {
+      const el = document.getElementById(targetId);
+      const key = el ? el.value.trim() : '';
+      if (!key) {
+        showToast(currentLanguage === 'en' ? 'No Key to export' : 'ไม่มีข้อมูล Key ให้ส่งออก', 'error');
+        return;
+      }
+      const blob = new Blob([normalizePGPArmor(key)], { type: 'application/pgp-keys' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const sanitized = filenamePrefix.replace(/[/\\?%*:|"<>]/g, '_').trim() || 'scb_bridge';
+      a.download = `${sanitized}_${keyType}.asc`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(currentLanguage === 'en' ? 'Key exported successfully' : 'ส่งออกไฟล์ Key เรียบร้อยแล้ว', 'success');
+    }
+
+    function importPGPKeyFile(event, targetId, onLoaded) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const el = document.getElementById(targetId);
+        if (el) el.value = normalizePGPArmor(e.target.result);
+        if (typeof onLoaded === 'function') onLoaded();
+        showToast(currentLanguage === 'en' ? 'Key imported successfully' : 'นำเข้าไฟล์ Key เรียบร้อยแล้ว', 'success');
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    async function validatePGPPublicKey(targetId = 'job-pgp-public-key', statusId = 'job-pgp-public-status') {
+      const el = document.getElementById(targetId);
+      const status = document.getElementById(statusId);
+      if (!el || !status) return;
+      const key = normalizePGPArmor(el.value.trim());
+      el.value = key;
+      if (!key) {
+        status.innerText = currentLanguage === 'en' ? 'Please enter or import a public key first.' : 'กรุณาระบุหรือนำเข้า Public Key ก่อน';
+        status.className = 'text-xs text-rose-400 min-h-3 mt-1';
+        return;
+      }
+      status.innerText = currentLanguage === 'en' ? 'Validating...' : 'กำลังตรวจสอบ...';
+      status.className = 'text-xs text-slate-400 min-h-3 mt-1';
+      try {
+        const res = await fetch(`${API_BASE}/pgp/validate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key_data: key, key, key_type: 'public' })
+        });
+        const data = await res.json();
+        if (res.ok && data.valid) {
+          status.innerText = (currentLanguage === 'en' ? 'Valid PGP Public Key' : 'Public Key ถูกต้อง') + (data.identities?.length ? ` (${data.identities.join(', ')})` : '');
+          status.className = 'text-xs text-emerald-400 min-h-3 mt-1';
+        } else {
+          status.innerText = `${currentLanguage === 'en' ? 'Invalid Key: ' : 'Key ไม่ถูกต้อง: '}${data.error || ''}`;
+          status.className = 'text-xs text-rose-400 min-h-3 mt-1';
+        }
+      } catch (e) {
+        status.innerText = `${currentLanguage === 'en' ? 'Validation failed: ' : 'การตรวจสอบล้มเหลว: '}${e.message || ''}`;
+        status.className = 'text-xs text-rose-400 min-h-3 mt-1';
+      }
+    }
+
+    function openGeneratePGPModal(target = 'outbound') {
+      pgpGenerateTarget = target;
+      let defaultName = 'Odoo SCB Bridge';
+      let defaultComment = 'Outbound Transfer Key';
+      if (target === 'bridge') {
+        defaultName = document.getElementById('bridge-name')?.value.trim() || 'Account Relay Bridge';
+        defaultComment = 'Account Relay Transfer Key';
+      } else {
+        defaultName = document.getElementById('job-name')?.value.trim() || 'Odoo SCB Bridge';
+      }
+      document.getElementById('pgp-gen-name').value = defaultName;
       document.getElementById('pgp-gen-email').value = 'scb-bridge@example.com';
-      document.getElementById('pgp-gen-comment').value = 'SCB Outbound Transfer Key';
+      document.getElementById('pgp-gen-comment').value = defaultComment;
       document.getElementById('pgp-gen-bits').value = '2048';
       document.getElementById('pgp-gen-error').innerText = '';
       document.getElementById('pgp-gen-modal').classList.remove('hidden');
@@ -3082,12 +3921,19 @@
         });
         const data = await res.json();
         if (res.ok && data.public_key && data.private_key) {
-          document.getElementById('job-pgp-public-key').value = normalizePGPArmor(data.public_key);
-          currentSignerPrivateKey = normalizePGPArmor(data.private_key);
-          isSignerPrivateKeyRevealed = false;
-          updatePGPPrivateKeyDisplay();
-          document.getElementById('job-pgp-public-status').innerText = '';
-          validatePublicPGPKey();
+          if (pgpGenerateTarget === 'bridge') {
+            document.getElementById('bridge-pgp-recipient-pubkey').value = normalizePGPArmor(data.public_key);
+            document.getElementById('bridge-pgp-signer-privkey').value = normalizePGPArmor(data.private_key);
+            document.getElementById('bridge-pgp-public-status').innerText = '';
+            validatePGPPublicKey('bridge-pgp-recipient-pubkey', 'bridge-pgp-public-status');
+          } else {
+            document.getElementById('job-pgp-public-key').value = normalizePGPArmor(data.public_key);
+            currentSignerPrivateKey = normalizePGPArmor(data.private_key);
+            isSignerPrivateKeyRevealed = false;
+            updatePGPPrivateKeyDisplay();
+            document.getElementById('job-pgp-public-status').innerText = '';
+            validatePublicPGPKey();
+          }
           closeGeneratePGPModal();
           showToast(currentLanguage === 'en' ? 'PGP Key Pair generated successfully' : 'สร้างคู่กุญแจ PGP เรียบร้อยแล้ว', 'success');
         } else {
@@ -3306,6 +4152,9 @@
                   <button onclick="openOutboundFolder(${Number(j.id)})" title="${currentLanguage === 'en' ? 'Open source folder' : 'เปิดโฟลเดอร์ต้นทาง'}" class="app-btn app-btn-secondary px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
                     <i class="fa-solid fa-folder-open text-[10px] mr-1"></i>${currentLanguage === 'en' ? 'Folder' : 'โฟลเดอร์'}
                   </button>
+                  <button onclick="runOutboundJobNow(${Number(j.id)}, this)" title="ส่งไฟล์ทันทีไม่ต้องรอรอบเวลา" class="app-btn app-btn-primary px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                    <i class="fa-solid fa-play text-[10px] mr-1"></i>${currentLanguage === 'en' ? 'Run' : 'ส่งทันที'}
+                  </button>
                   <button onclick="testSavedOutboundJob(${Number(j.id)}, this)" class="app-btn app-btn-info px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
                     <i class="fa-solid fa-plug-circle-check text-[10px] mr-1"></i>${currentLanguage === 'en' ? 'Test' : 'ทดสอบ'}
                   </button>
@@ -3319,8 +4168,16 @@
               </td>
             </tr>
           `).join('');
+        } else {
+          const table = document.getElementById('job-list-table');
+          if (table) table.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-rose-400"><i class="fa-solid fa-circle-exclamation mr-1.5"></i>${currentLanguage === 'en' ? 'Unable to load outbound jobs' : 'โหลดรายการงานส่งออกไม่สำเร็จ'}</td></tr>`;
         }
-      } catch (e) {}
+      } catch (e) {
+        const table = document.getElementById('job-list-table');
+        if (table) {
+          table.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-rose-400"><i class="fa-solid fa-circle-exclamation mr-1.5"></i>${currentLanguage === 'en' ? 'Unable to load outbound jobs' : 'โหลดรายการงานส่งออกไม่สำเร็จ'}: ${escapeHTML(e.message || String(e))}</td></tr>`;
+        }
+      }
     }
 
     function getOutboundJobPayload() {
@@ -3340,6 +4197,9 @@
         remote_user: document.getElementById('job-user').value.trim(),
         remote_password: document.getElementById('job-pass').value.trim(),
         remote_dir: document.getElementById('job-remote-dir').value.trim(),
+        require_control_file: document.getElementById('job-require-ctrl').checked,
+        control_file_extension: document.getElementById('job-ctrl-ext').value.trim() || '.ctrl',
+        strict_ordering: document.getElementById('job-strict-order').checked,
         post_action: existingJob?.post_action || "archive",
         archive_dir: sourceUserID > 0 ? joinLocalPath(sourceDir, 'archive') : existingJob?.archive_dir || joinLocalPath(sourceDir, 'archive'),
         enabled: document.getElementById('job-enabled').checked,
@@ -3369,6 +4229,10 @@
         sourceUserSelect.value = 'manual';
       }
       onOutboundSourceUserChange();
+      document.getElementById('job-require-ctrl').checked = Boolean(job.require_control_file);
+      document.getElementById('job-ctrl-ext').value = job.control_file_extension || '.ctrl';
+      document.getElementById('job-strict-order').checked = job.strict_ordering !== false;
+      toggleOutboundCtrlOptions();
       document.getElementById('job-enabled').checked = Boolean(job.enabled);
       document.getElementById('job-pgp-enabled').checked = Boolean(job.pgp_enabled);
       document.getElementById('job-pgp-public-key').value = normalizePGPArmor(job.pgp_recipient_public_key || job.pgp_our_public_key || '');
@@ -3388,6 +4252,12 @@
       const cancelIcon = document.getElementById('job-cancel-icon');
       if (cancelIcon) cancelIcon.className = 'fa-solid fa-xmark';
       document.getElementById('job-test-result').innerText = '';
+      const outboundPresetSelect = document.getElementById('job-cron-preset');
+      if (outboundPresetSelect) {
+        const matchOption = [...outboundPresetSelect.options].find(opt => opt.value === (job.cron_expr || ''));
+        outboundPresetSelect.value = matchOption ? job.cron_expr : 'custom';
+      }
+      updateCronDesc('job-cron', 'job-cron-desc');
       document.getElementById('job-pass').type = 'password';
       const toggle = document.getElementById('toggle-job-password');
       toggle.setAttribute('aria-pressed', 'false');
@@ -3408,13 +4278,29 @@
     function cancelEditJob() {
       editingOutboundJobId = null;
       for (const id of ['job-name', 'job-source', 'job-host', 'job-user', 'job-pass']) document.getElementById(id).value = '';
-      document.getElementById('job-source-user').value = 'manual';
-      onOutboundSourceUserChange();
+      const sourceUserSelect = document.getElementById('job-source-user');
+      if (sourceUserSelect) {
+        sourceUserSelect.selectedIndex = 0;
+        sourceUserSelect.value = 'manual';
+      }
+      onOutboundSourceUserChange(true);
+      
+      const presetSelect = document.getElementById('job-cron-preset');
+      if (presetSelect) presetSelect.selectedIndex = 0;
       document.getElementById('job-cron').value = '*/5 * * * * *';
+      const descEl = document.getElementById('job-cron-desc');
+      if (descEl) descEl.innerText = '';
+
       document.getElementById('job-pattern').value = '*.*';
+      const protoSelect = document.getElementById('job-proto');
+      if (protoSelect) protoSelect.selectedIndex = 0;
       document.getElementById('job-proto').value = 'sftp';
       document.getElementById('job-port').value = '22';
       document.getElementById('job-remote-dir').value = '/upload';
+      document.getElementById('job-require-ctrl').checked = false;
+      document.getElementById('job-ctrl-ext').value = '.ctrl';
+      document.getElementById('job-strict-order').checked = true;
+      toggleOutboundCtrlOptions();
       document.getElementById('job-enabled').checked = true;
       document.getElementById('job-pgp-enabled').checked = false;
       document.getElementById('job-pgp-public-key').value = '';
@@ -3672,6 +4558,9 @@
       if (currentLanguage === 'en') return value;
       const thaiLabels = {
         SUCCESS: 'สำเร็จ',
+        WAITING_CONTROL: 'รอไฟล์คู่ (.ctrl)',
+        ORPHAN_CONTROL: 'ไฟล์ .ctrl โดดเดี่ยว',
+        DISPATCH_PAIR: 'ส่งคู่สำเร็จ',
         WARNING: 'คำเตือน',
         LOCKED: 'ถูกล็อก',
         BLOCKED: 'ถูกบล็อก',
@@ -3695,83 +4584,890 @@
       loadLogs();
     }
 
+
+    // Cron Presets & Human-Readable Descriptions
+    function applyCronPreset(cronInputId, presetSelectId, descId) {
+      const select = document.getElementById(presetSelectId);
+      if (!select) return;
+      const val = select.value;
+      const cronInput = document.getElementById(cronInputId);
+      const descEl = document.getElementById(descId);
+
+      if (val !== 'custom') {
+        if (cronInput) cronInput.value = val;
+        updateCronDesc(cronInputId, descId);
+      } else {
+        // เมื่อเลือกอัน 0 (-- เลือกพรีเซ็ตเวลา --): คืนค่าเริ่มต้นแบบตอนแรก
+        if (cronInputId === 'job-cron') {
+          if (cronInput) cronInput.value = '*/5 * * * * *';
+        } else if (cronInputId === 'pull-job-cron') {
+          if (cronInput) cronInput.value = '0 35 8 * * *';
+        } else {
+          if (cronInput) cronInput.value = '';
+        }
+        if (descEl) descEl.innerText = '';
+      }
+    }
+
+    function updateCronDesc(cronInputId, descId) {
+      const cronInput = document.getElementById(cronInputId);
+      if (!cronInput) return;
+      const expr = cronInput.value.trim();
+      const descEl = document.getElementById(descId);
+
+      // ซิงค์ Preset Dropdown ให้ตรงกับค่าใน cron input อัตโนมัติ
+      const presetSelectId = cronInputId === 'job-cron' ? 'job-cron-preset' : (cronInputId === 'pull-job-cron' ? 'pull-job-cron-preset' : null);
+      if (presetSelectId) {
+        const presetSelect = document.getElementById(presetSelectId);
+        if (presetSelect) {
+          const match = [...presetSelect.options].find(opt => opt.value === expr);
+          presetSelect.value = match ? expr : 'custom';
+        }
+      }
+
+      if (!descEl) return;
+      if (expr === '0 0,30 6-21 * * *') {
+        descEl.innerText = currentLanguage === 'en' ? 'Runs every 30 minutes between 06:00 and 21:00 daily (SCB Payment)' : 'ทำงานทุก 30 นาที ระหว่าง 06:00 ถึง 21:00 น. ของทุกวัน (รอบ SCB Payment)';
+      } else if (expr === '0 35 8 * * *') {
+        descEl.innerText = currentLanguage === 'en' ? 'Runs every day at 08:35 AM (SCB Return Morning)' : 'ทำงานทุกวัน เวลา 08:35 น. (รอบ SCB Return)';
+      } else if (expr === '0 5 15 * * *') {
+        descEl.innerText = currentLanguage === 'en' ? 'Runs every day at 03:05 PM (SCB Advice Afternoon)' : 'ทำงานทุกวัน เวลา 15:05 น. (รอบ SCB Advice)';
+      } else if (expr === '0 */5 * * * *') {
+        descEl.innerText = currentLanguage === 'en' ? 'Runs every 5 minutes' : 'ทำงานทุกๆ 5 นาที';
+      } else if (expr === '0 */1 * * * *') {
+        descEl.innerText = currentLanguage === 'en' ? 'Runs every 1 minute' : 'ทำงานทุกๆ 1 นาที';
+      } else if (expr === '*/5 * * * * *') {
+        descEl.innerText = currentLanguage === 'en' ? 'Runs every 5 seconds (Testing)' : 'ทำงานทุกๆ 5 วินาที (สำหรับทดสอบ)';
+      } else if (expr === '*/10 * * * * *') {
+        descEl.innerText = currentLanguage === 'en' ? 'Runs every 10 seconds (Testing)' : 'ทำงานทุกๆ 10 วินาที (สำหรับทดสอบ)';
+      } else {
+        descEl.innerText = '';
+      }
+    }
+
+    function toggleOutboundCtrlOptions() {
+      const checked = document.getElementById('job-require-ctrl').checked;
+      const el = document.getElementById('job-ctrl-options');
+      if (el) el.classList.toggle('hidden', !checked);
+    }
+
+    async function runOutboundJobNow(id, button) {
+      if (button && button.disabled) return;
+      const original = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+      try {
+        const res = await fetch(`${API_BASE}/outbound/jobs/run`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: Number(id) })
+        });
+        if (res.ok) {
+          showToast(currentLanguage === 'en' ? 'Job triggered successfully' : 'สั่งเริ่มทำงานส่งไฟล์เรียบร้อยแล้ว', 'success');
+          setTimeout(loadJobs, 1200);
+          setTimeout(loadLogs, 1200);
+        } else {
+          showToast(currentLanguage === 'en' ? 'Failed to trigger job' : 'สั่งทำงานไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      } finally {
+        button.disabled = false;
+        button.innerHTML = original;
+      }
+    }
+
+    // Inbound Pull Jobs Management
+    let pullJobsById = new Map();
+    let editingPullJobId = null;
+
+    async function loadPullJobs() {
+      const table = document.getElementById('pull-job-list-table');
+      try {
+        const res = await fetch(`${API_BASE}/inbound/pull-jobs`);
+        if (!res.ok) {
+          if (table) table.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-rose-400">ไม่สามารถเชื่อมต่อ Service ได้</td></tr>';
+          return;
+        }
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          if (table) table.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-rose-400">ไม่สามารถเชื่อมต่อ Service ได้</td></tr>';
+          return;
+        }
+        const jobs = await res.json() || [];
+        pullJobsById = new Map(jobs.map(j => [Number(j.id), j]));
+        if (!table) return;
+        if (jobs.length === 0) {
+          table.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-500">ยังไม่มีรอบดึงไฟล์ (คลิกบันทึกด้านบน)</td></tr>';
+          return;
+        }
+        table.innerHTML = jobs.map(j => `
+          <tr class="hover:bg-dark-850/50 transition">
+            <td class="py-1.5 px-3 font-semibold text-white whitespace-nowrap">
+              <div class="flex items-center space-x-2 min-w-0">
+                <div class="w-6 h-6 rounded-md bg-cyan-500/10 text-accent-cyan flex items-center justify-center text-[10px] shrink-0">
+                  <i class="fa-solid fa-cloud-arrow-down"></i>
+                </div>
+                <button type="button" onclick="showPullJobLogs(${Number(j.id)})" aria-label="${currentLanguage === 'en' ? 'View pull logs for ' : 'ดู Log การดึงไฟล์ของ '}${escapeHTML(j.name)}" title="${currentLanguage === 'en' ? 'View this job’s pull logs' : 'คลิกเพื่อดู Log การดึงไฟล์ของงานนี้'}" class="truncate text-left hover:text-accent-cyan hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-400 font-semibold text-white">${escapeHTML(j.name)}</button>
+              </div>
+            </td>
+            <td class="py-1.5 px-3 text-xs text-accent-cyan font-mono whitespace-nowrap truncate" title="${escapeHTML(j.cron_expr)}">${escapeHTML(j.cron_expr)}</td>
+            <td class="py-1.5 px-3 text-xs text-slate-300 font-mono whitespace-nowrap truncate" title="${escapeHTML(j.remote_dir)}">${escapeHTML(j.remote_dir)}</td>
+            <td class="py-1.5 px-3 whitespace-nowrap">
+              ${j.pgp_decrypt_enabled ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-cyan-500/10 text-accent-cyan border border-cyan-500/20 font-sans"><i class="fa-solid fa-unlock text-[9px]"></i>Auto Decrypt</span>' : '<span class="text-slate-500 text-[10px]">Pass-through</span>'}
+            </td>
+            <td class="py-1.5 px-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono ${!j.enabled ? 'bg-slate-800 text-slate-400' : j.last_status === 'SUCCESS' ? 'bg-emerald-500/10 text-brand-400 border border-emerald-500/20' : 'bg-slate-800 text-slate-400'}">
+                ${j.enabled ? (j.last_status || 'IDLE') : 'DISABLED'}
+              </span>
+            </td>
+            <td class="py-1.5 px-3 text-right whitespace-nowrap">
+              <div class="flex justify-end gap-1.5 whitespace-nowrap">
+                <button onclick="runPullJobNow(${Number(j.id)}, this)" title="ดึงไฟล์ทันที" class="app-btn app-btn-primary px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                  <i class="fa-solid fa-play text-[10px] mr-1"></i>ดึงทันที
+                </button>
+                <button onclick="testSavedPullJob(${Number(j.id)}, this)" class="app-btn app-btn-info px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                  <i class="fa-solid fa-plug-circle-check text-[10px] mr-1"></i>ทดสอบ
+                </button>
+                <button onclick="editPullJob(${Number(j.id)})" class="app-btn app-btn-secondary px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                  <i class="fa-solid fa-pen text-[10px] mr-1"></i>แก้ไข
+                </button>
+                <button onclick="deletePullJob(${Number(j.id)})" class="app-btn app-btn-danger px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                  <i class="fa-solid fa-trash text-[10px] mr-1"></i>ลบ
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        if (table) {
+          table.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-400"><i class="fa-solid fa-circle-exclamation mr-1.5"></i>${currentLanguage === 'en' ? 'Unable to load pull jobs' : 'โหลดรอบดึงไฟล์ไม่สำเร็จ'}: ${escapeHTML(e.message || String(e))}</td></tr>`;
+        }
+      }
+    }
+
+    function togglePullJobPGPPanel() {
+      const checked = document.getElementById('pull-job-decrypt-enabled').checked;
+      const el = document.getElementById('pull-job-pgp-panel');
+      if (el) el.classList.toggle('hidden', !checked);
+    }
+
+    function getPullJobPayload() {
+      return {
+        id: editingPullJobId || 0,
+        name: document.getElementById('pull-job-name').value.trim(),
+        cron_expr: document.getElementById('pull-job-cron').value.trim(),
+        protocol: document.getElementById('pull-job-proto').value,
+        remote_host: document.getElementById('pull-job-host').value.trim(),
+        remote_port: parseInt(document.getElementById('pull-job-port').value) || 22,
+        remote_user: document.getElementById('pull-job-user').value.trim(),
+        remote_password: document.getElementById('pull-job-pass').value.trim(),
+        remote_dir: document.getElementById('pull-job-remote-dir').value.trim(),
+        file_pattern: document.getElementById('pull-job-pattern').value.trim() || '*.*',
+        local_dir: document.getElementById('pull-job-local-dir').value.trim(),
+        require_control_file: document.getElementById('pull-job-require-ctrl').checked,
+        control_file_extension: '.ctrl',
+        pgp_decrypt_enabled: document.getElementById('pull-job-decrypt-enabled').checked,
+        pgp_private_key: document.getElementById('pull-job-priv-key').value.trim(),
+        pgp_passphrase: document.getElementById('pull-job-passphrase').value,
+        remote_post_action: document.getElementById('pull-job-post-action').value,
+        enabled: document.getElementById('pull-job-enabled').checked
+      };
+    }
+
+    async function savePullJob() {
+      const payload = getPullJobPayload();
+      if (!payload.name || !payload.cron_expr || !payload.remote_host || !payload.local_dir) {
+        showToast(currentLanguage === 'en' ? 'Please fill required fields (Name, Cron, Host, Local Dir)' : 'กรุณากรอกข้อมูลที่จำเป็น (ชื่องาน, Cron, Host, โฟลเดอร์ปลายทาง)', 'error');
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/inbound/pull-jobs`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          showToast(currentLanguage === 'en' ? 'Pull job saved successfully' : 'บันทึกรอบดึงไฟล์เรียบร้อยแล้ว', 'success');
+          cancelPullJobEdit();
+          loadPullJobs();
+        } else {
+          showToast(currentLanguage === 'en' ? 'Failed to save pull job' : 'บันทึกไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    function editPullJob(id) {
+      const job = pullJobsById.get(Number(id));
+      if (!job) return;
+      editingPullJobId = Number(job.id);
+      document.getElementById('pull-job-name').value = job.name || '';
+      document.getElementById('pull-job-cron').value = job.cron_expr || '';
+      document.getElementById('pull-job-proto').value = job.protocol || 'sftp';
+      document.getElementById('pull-job-host').value = job.remote_host || '';
+      document.getElementById('pull-job-port').value = job.remote_port || 22;
+      document.getElementById('pull-job-user').value = job.remote_user || '';
+      document.getElementById('pull-job-pass').value = job.remote_password || '';
+      document.getElementById('pull-job-remote-dir').value = job.remote_dir || '';
+      document.getElementById('pull-job-pattern').value = job.file_pattern || '*.*';
+      document.getElementById('pull-job-local-dir').value = job.local_dir || '';
+      document.getElementById('pull-job-require-ctrl').checked = Boolean(job.require_control_file);
+      document.getElementById('pull-job-decrypt-enabled').checked = Boolean(job.pgp_decrypt_enabled);
+      document.getElementById('pull-job-priv-key').value = job.pgp_private_key || '';
+      document.getElementById('pull-job-passphrase').value = job.pgp_passphrase || '';
+      document.getElementById('pull-job-post-action').value = job.remote_post_action || 'none';
+      document.getElementById('pull-job-enabled').checked = Boolean(job.enabled);
+      togglePullJobPGPPanel();
+
+      const pullPresetSelect = document.getElementById('pull-job-cron-preset');
+      if (pullPresetSelect) {
+        const matchOption = [...pullPresetSelect.options].find(opt => opt.value === (job.cron_expr || ''));
+        pullPresetSelect.value = matchOption ? job.cron_expr : 'custom';
+      }
+      updateCronDesc('pull-job-cron', 'pull-job-cron-desc');
+
+      document.getElementById('pull-job-form-title').innerText = currentLanguage === 'en' ? 'Edit Remote Pull Job' : 'แก้ไขรอบงานดึงไฟล์';
+      document.getElementById('btn-pull-save-text').innerText = currentLanguage === 'en' ? 'Update Pull Job' : 'บันทึกการแก้ไข';
+      const cancelLabel = document.getElementById('btn-pull-cancel-label');
+      if (cancelLabel) cancelLabel.innerText = currentLanguage === 'en' ? 'Cancel' : 'ยกเลิก';
+      const cancelIcon = document.getElementById('btn-pull-cancel-icon');
+      if (cancelIcon) cancelIcon.className = 'fa-solid fa-xmark';
+    }
+
+    function cancelPullJobEdit() {
+      editingPullJobId = null;
+      document.getElementById('pull-job-name').value = '';
+      const pullPreset = document.getElementById('pull-job-cron-preset');
+      if (pullPreset) pullPreset.selectedIndex = 0;
+      document.getElementById('pull-job-cron').value = '0 35 8 * * *';
+      const pullDesc = document.getElementById('pull-job-cron-desc');
+      if (pullDesc) pullDesc.innerText = '';
+      const pullProto = document.getElementById('pull-job-proto');
+      if (pullProto) pullProto.selectedIndex = 0;
+      document.getElementById('pull-job-port').value = '22';
+      document.getElementById('pull-job-host').value = '';
+      document.getElementById('pull-job-user').value = '';
+      document.getElementById('pull-job-pass').value = '';
+      document.getElementById('pull-job-remote-dir').value = '';
+      document.getElementById('pull-job-pattern').value = '*.*';
+      document.getElementById('pull-job-local-dir').value = '';
+      document.getElementById('pull-job-require-ctrl').checked = true;
+      document.getElementById('pull-job-decrypt-enabled').checked = false;
+      document.getElementById('pull-job-priv-key').value = '';
+      document.getElementById('pull-job-passphrase').value = '';
+      const pullPostAction = document.getElementById('pull-job-post-action');
+      if (pullPostAction) pullPostAction.value = 'none';
+      document.getElementById('pull-job-enabled').checked = true;
+      togglePullJobPGPPanel();
+
+      document.getElementById('pull-job-form-title').innerText = currentLanguage === 'en' ? 'Remote Pull Job' : 'ตั้งค่ารอบงานดึงไฟล์ (Remote Pull Job)';
+      document.getElementById('btn-pull-save-text').innerText = currentLanguage === 'en' ? 'Save Pull Job' : 'บันทึกรอบดึงไฟล์';
+      const cancelLabel = document.getElementById('btn-pull-cancel-label');
+      if (cancelLabel) cancelLabel.innerText = currentLanguage === 'en' ? 'Clear Form' : 'ล้างฟอร์ม';
+      const cancelIcon = document.getElementById('btn-pull-cancel-icon');
+      if (cancelIcon) cancelIcon.className = 'fa-solid fa-rotate-left';
+    }
+
+    function onResetOrCancelPullJob() {
+      const isEditing = Boolean(editingPullJobId);
+      cancelPullJobEdit();
+      if (!isEditing) {
+        showToast(currentLanguage === 'en' ? 'Form reset to defaults' : 'คืนค่าเริ่มต้นฟอร์มเรียบร้อยแล้ว', 'info');
+      }
+    }
+
+    async function deletePullJob(id) {
+      if (!confirm(currentLanguage === 'en' ? 'Delete this pull job?' : 'ต้องการลบรอบงานดึงไฟล์นี้หรือไม่?')) return;
+      try {
+        const res = await fetch(`${API_BASE}/inbound/pull-jobs?id=${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast(currentLanguage === 'en' ? 'Job deleted' : 'ลบงานเรียบร้อยแล้ว', 'success');
+          loadPullJobs();
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function testPullConnection() {
+      const payload = getPullJobPayload();
+      try {
+        const res = await fetch(`${API_BASE}/inbound/pull-test-connection`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          showToast(currentLanguage === 'en' ? 'Connection successful!' : 'เชื่อมต่อ SFTP ปลายทางสำเร็จ!', 'success');
+        } else {
+          showToast(data.error || 'Connection failed', 'error');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function testSavedPullJob(id, button) {
+      const job = pullJobsById.get(Number(id));
+      if (!job || button.disabled) return;
+      const original = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+      try {
+        const res = await fetch(`${API_BASE}/inbound/pull-test-connection`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(job)
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          showToast(currentLanguage === 'en' ? 'Connection successful!' : 'เชื่อมต่อ SFTP ปลายทางสำเร็จ!', 'success');
+        } else {
+          showToast(data.error || 'Connection failed', 'error');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      } finally {
+        button.disabled = false;
+        button.innerHTML = original;
+      }
+    }
+
+    async function runPullJobNow(id, button) {
+      if (button && button.disabled) return;
+      const original = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+      try {
+        const res = await fetch(`${API_BASE}/inbound/pull-jobs/run`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: Number(id) })
+        });
+        if (res.ok) {
+          showToast(currentLanguage === 'en' ? 'Pull job triggered' : 'สั่งเริ่มดึงไฟล์เรียบร้อยแล้ว', 'success');
+          setTimeout(loadPullJobs, 1500);
+          setTimeout(loadLogs, 1500);
+        } else {
+          showToast(currentLanguage === 'en' ? 'Failed to trigger pull job' : 'สั่งทำงานไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      } finally {
+        button.disabled = false;
+        button.innerHTML = original;
+      }
+    }
+
+    // Account-to-Account Relay Bridge Management
+    let editingBridgeId = null;
+    let cachedBridges = [];
+
+    function populateBridgeUserDropdowns() {
+      const sourceSel = document.getElementById('bridge-source-user');
+      const targetSel = document.getElementById('bridge-target-user');
+      if (!sourceSel || !targetSel) return;
+      const currentSource = sourceSel.value;
+      const currentTarget = targetSel.value;
+      const activeUsers = (cachedUsers || []).filter(u => u.enabled);
+      const options = ['<option value="">-- เลือกบัญชีผู้ใช้ --</option>'].concat(
+        activeUsers.map(u => `<option value="${u.id}">${escapeHTML(u.username)} (users/${u.id})</option>`)
+      ).join('');
+      sourceSel.innerHTML = options;
+      targetSel.innerHTML = options;
+      if (currentSource) sourceSel.value = currentSource;
+      if (currentTarget) targetSel.value = currentTarget;
+    }
+
+    function toggleBridgePGPPanel() {
+      const checked = document.getElementById('bridge-pgp-enabled').checked;
+      const el = document.getElementById('bridge-pgp-panel');
+      if (el) el.classList.toggle('hidden', !checked);
+    }
+
+    async function loadAccountBridges() {
+      const table = document.getElementById('bridge-list-table');
+      try {
+        const res = await fetch(`${API_BASE}/account-bridges`);
+        if (!res.ok) {
+          if (table) table.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-rose-400">ไม่สามารถเชื่อมต่อ Service ได้</td></tr>';
+          return;
+        }
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          if (table) table.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-rose-400">ไม่สามารถเชื่อมต่อ Service ได้</td></tr>';
+          return;
+        }
+        const bridges = await res.json() || [];
+        cachedBridges = bridges;
+        if (!table) return;
+        if (bridges.length === 0) {
+          table.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-500">ยังไม่มีการตั้งค่าเชื่อมโยงบัญชี (คลิกสร้างงานด้านบน)</td></tr>';
+          return;
+        }
+        const userMap = {};
+        (cachedUsers || []).forEach(u => { userMap[u.id] = u.username; });
+
+        table.innerHTML = bridges.map(b => {
+          const srcName = userMap[b.source_user_id] || `User #${b.source_user_id}`;
+          const tgtName = userMap[b.target_user_id] || `User #${b.target_user_id}`;
+          const isPgp = Boolean(b.pgp_enabled);
+          const ext = b.pgp_file_extension || '.gpg';
+          return `
+            <tr class="hover:bg-dark-850/50 transition">
+              <td class="py-1.5 px-3 font-semibold text-white whitespace-nowrap">
+                <div class="flex items-center space-x-2 min-w-0">
+                  <div class="w-6 h-6 rounded-md bg-emerald-500/10 text-brand-400 flex items-center justify-center text-[10px] shrink-0">
+                    <i class="fa-solid fa-arrows-split-up-and-left fa-rotate-90"></i>
+                  </div>
+                  <button type="button" onclick="showBridgeLogs(${Number(b.id)})" aria-label="${currentLanguage === 'en' ? 'View bridge logs for ' : 'ดู Log การส่งต่อไฟล์ของ '}${escapeHTML(b.name)}" title="${currentLanguage === 'en' ? 'View this bridge’s logs' : 'คลิกเพื่อดู Log การส่งต่อไฟล์ของงานนี้'}" class="truncate text-left hover:text-accent-cyan hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-400 font-semibold text-white">${escapeHTML(b.name)}</button>
+                </div>
+                <div class="text-[10px] text-slate-400 font-mono font-normal pl-8">${escapeHTML(b.file_pattern || '*.*')} ${b.post_action === 'delete' ? '· ลบไฟล์ต้นทาง' : '· ย้ายเข้า archive/'}</div>
+              </td>
+              <td class="py-1.5 px-3 whitespace-nowrap">
+                <div class="flex items-center space-x-1.5">
+                  <span class="px-2 py-0.5 rounded bg-blue-500/10 text-accent-blue border border-blue-500/20 font-bold">${escapeHTML(srcName)}</span>
+                  <i class="fa-solid fa-arrow-right text-[10px] text-slate-500"></i>
+                  <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-brand-400 border border-emerald-500/20 font-bold">${escapeHTML(tgtName)}</span>
+                </div>
+              </td>
+              <td class="py-1.5 px-3 whitespace-nowrap">
+                ${isPgp 
+                  ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-purple-500/10 text-accent-purple border border-purple-500/20 font-sans"><i class="fa-solid fa-lock text-[9px]"></i>PGP Encrypted (${escapeHTML(ext)})</span>` 
+                  : `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 border border-slate-700 font-sans"><i class="fa-solid fa-file-lines text-[9px]"></i>Plaintext</span>`}
+              </td>
+              <td class="py-1.5 px-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono ${!b.enabled ? 'bg-slate-800 text-slate-400' : b.last_status === 'SUCCESS' ? 'bg-emerald-500/10 text-brand-400 border border-emerald-500/20' : b.last_status === 'FAILED' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-slate-800 text-slate-400'}">
+                  ${b.enabled ? (b.last_status || 'IDLE') : (currentLanguage === 'en' ? 'DISABLED' : 'ปิดใช้งาน')}
+                </span>
+                ${b.last_error ? `<div class="text-[10px] text-rose-400 truncate max-w-[150px]" title="${escapeHTML(b.last_error)}">${escapeHTML(b.last_error)}</div>` : ''}
+              </td>
+              <td class="py-1.5 px-3 text-right whitespace-nowrap">
+                <div class="flex justify-end gap-1.5 whitespace-nowrap">
+                  <button onclick="runBridgeNow(${Number(b.id)}, this)" title="${currentLanguage === 'en' ? 'Relay files now' : 'ส่งต่อไฟล์ทันที'}" class="app-btn app-btn-primary px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                    <i class="fa-solid fa-paper-plane text-[10px] mr-1"></i>${currentLanguage === 'en' ? 'Relay' : 'ส่งทันที'}
+                  </button>
+                  <button onclick="editBridge(${Number(b.id)})" class="app-btn app-btn-secondary px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                    <i class="fa-solid fa-pen text-[10px] mr-1"></i>${currentLanguage === 'en' ? 'Edit' : 'แก้ไข'}
+                  </button>
+                  <button onclick="deleteBridge(${Number(b.id)})" class="app-btn app-btn-danger px-2.5 py-1 rounded-lg text-xs whitespace-nowrap">
+                    <i class="fa-solid fa-trash text-[10px] mr-1"></i>${currentLanguage === 'en' ? 'Delete' : 'ลบ'}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        if (table) {
+          table.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-rose-400"><i class="fa-solid fa-circle-exclamation mr-1.5"></i>${currentLanguage === 'en' ? 'Unable to load bridges' : 'โหลดรายการงานส่งต่อไม่สำเร็จ'}: ${escapeHTML(e.message || String(e))}</td></tr>`;
+        }
+      }
+    }
+
+    function getBridgePayload() {
+      return {
+        id: editingBridgeId || 0,
+        name: document.getElementById('bridge-name').value.trim(),
+        source_user_id: parseInt(document.getElementById('bridge-source-user').value) || 0,
+        target_user_id: parseInt(document.getElementById('bridge-target-user').value) || 0,
+        file_pattern: document.getElementById('bridge-file-pattern').value.trim() || '*.*',
+        post_action: document.getElementById('bridge-post-action').value,
+        pgp_enabled: document.getElementById('bridge-pgp-enabled').checked,
+        pgp_recipient_public_key: document.getElementById('bridge-pgp-recipient-pubkey').value.trim(),
+        pgp_signer_private_key: document.getElementById('bridge-pgp-signer-privkey').value.trim(),
+        pgp_signer_passphrase: document.getElementById('bridge-pgp-signer-passphrase').value,
+        pgp_file_extension: document.getElementById('bridge-pgp-ext').value.trim() || '.gpg',
+        enabled: document.getElementById('bridge-enabled').checked
+      };
+    }
+
+    async function saveBridge() {
+      const payload = getBridgePayload();
+      if (!payload.name) {
+        showToast('กรุณาระบุชื่องานเชื่อมต่อ (Bridge Name)', 'warning');
+        return;
+      }
+      if (!payload.source_user_id) {
+        showToast('กรุณาเลือกบัญชีต้นทาง (Source Account)', 'warning');
+        return;
+      }
+      if (!payload.target_user_id) {
+        showToast('กรุณาเลือกบัญชีปลายทาง (Target Account)', 'warning');
+        return;
+      }
+      if (payload.source_user_id === payload.target_user_id) {
+        showToast('บัญชีต้นทางและปลายทางต้องไม่เป็นบัญชีเดียวกัน', 'warning');
+        return;
+      }
+      if (payload.pgp_enabled && !payload.pgp_recipient_public_key) {
+        showToast('กรุณาระบุ PGP Public Key ของปลายทางเมื่อเลือกโหมดเข้ารหัส', 'warning');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/account-bridges`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          showToast('บันทึก Account Relay Bridge เรียบร้อยแล้ว', 'success');
+          cancelBridgeEdit();
+          loadAccountBridges();
+        } else {
+          const err = await res.json();
+          showToast(err.error || 'บันทึกไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    function editBridge(id) {
+      const b = (cachedBridges || []).find(item => item.id === id);
+      if (!b) return;
+      editingBridgeId = Number(b.id);
+      document.getElementById('bridge-name').value = b.name || '';
+      document.getElementById('bridge-source-user').value = b.source_user_id || '';
+      document.getElementById('bridge-target-user').value = b.target_user_id || '';
+      document.getElementById('bridge-file-pattern').value = b.file_pattern || '*.*';
+      document.getElementById('bridge-post-action').value = b.post_action || 'archive';
+      document.getElementById('bridge-pgp-enabled').checked = Boolean(b.pgp_enabled);
+      document.getElementById('bridge-pgp-recipient-pubkey').value = b.pgp_recipient_public_key || '';
+      document.getElementById('bridge-pgp-signer-privkey').value = b.pgp_signer_private_key || '';
+      document.getElementById('bridge-pgp-signer-passphrase').value = b.pgp_signer_passphrase || '';
+      document.getElementById('bridge-pgp-ext').value = b.pgp_file_extension || '.gpg';
+      document.getElementById('bridge-enabled').checked = b.enabled !== false;
+      toggleBridgePGPPanel();
+
+      document.getElementById('bridge-form-title').innerText = 'แก้ไข Account Relay Bridge #' + id;
+      document.getElementById('btn-bridge-save-text').innerText = 'บันทึกการแก้ไข (Update Bridge)';
+      const cancelLabel = document.getElementById('btn-bridge-cancel-label');
+      if (cancelLabel) cancelLabel.innerText = currentLanguage === 'en' ? 'Cancel' : 'ยกเลิก';
+      const cancelIcon = document.getElementById('btn-bridge-cancel-icon');
+      if (cancelIcon) cancelIcon.className = 'fa-solid fa-xmark';
+      document.getElementById('bridge-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function cancelBridgeEdit() {
+      editingBridgeId = null;
+      document.getElementById('bridge-name').value = '';
+      const bridgeSource = document.getElementById('bridge-source-user');
+      if (bridgeSource) bridgeSource.selectedIndex = 0;
+      const bridgeTarget = document.getElementById('bridge-target-user');
+      if (bridgeTarget) bridgeTarget.selectedIndex = 0;
+      document.getElementById('bridge-file-pattern').value = '*.*';
+      const bridgePostAction = document.getElementById('bridge-post-action');
+      if (bridgePostAction) {
+        bridgePostAction.selectedIndex = 0;
+        bridgePostAction.value = 'archive';
+      }
+      document.getElementById('bridge-pgp-enabled').checked = false;
+      document.getElementById('bridge-pgp-recipient-pubkey').value = '';
+      document.getElementById('bridge-pgp-signer-privkey').value = '';
+      document.getElementById('bridge-pgp-signer-passphrase').value = '';
+      document.getElementById('bridge-pgp-ext').value = '.gpg';
+      document.getElementById('bridge-pgp-public-status').innerText = '';
+      document.getElementById('bridge-enabled').checked = true;
+      toggleBridgePGPPanel();
+
+      document.getElementById('bridge-form-title').innerText = 'ตั้งค่าการส่งต่อไฟล์ (Account Relay Bridge)';
+      document.getElementById('btn-bridge-save-text').innerText = 'บันทึกงานส่งต่อ (Save Bridge)';
+      const cancelLabel = document.getElementById('btn-bridge-cancel-label');
+      if (cancelLabel) cancelLabel.innerText = currentLanguage === 'en' ? 'Clear Form' : 'ล้างฟอร์ม';
+      const cancelIcon = document.getElementById('btn-bridge-cancel-icon');
+      if (cancelIcon) cancelIcon.className = 'fa-solid fa-rotate-left';
+    }
+
+    function onResetOrCancelBridge() {
+      const isEditing = Boolean(editingBridgeId);
+      cancelBridgeEdit();
+      if (!isEditing) {
+        showToast(currentLanguage === 'en' ? 'Form reset to defaults' : 'คืนค่าเริ่มต้นฟอร์มเรียบร้อยแล้ว', 'info');
+      }
+    }
+
+    async function deleteBridge(id) {
+      if (!confirm('คุณต้องการลบ Account Relay Bridge #' + id + ' หรือไม่?')) return;
+      try {
+        const res = await fetch(`${API_BASE}/account-bridges?id=${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast('ลบ Account Relay Bridge สำเร็จ', 'success');
+          loadAccountBridges();
+        } else {
+          showToast('ลบไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function runBridgeNow(id, button) {
+      const original = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px] mr-1"></i>กำลังส่ง...';
+      try {
+        const res = await fetch(`${API_BASE}/account-bridges/run`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        if (res.ok) {
+          showToast('สั่งทำงาน Account Relay Bridge เรียบร้อยแล้ว', 'success');
+          setTimeout(loadAccountBridges, 1500);
+          setTimeout(loadLogs, 1500);
+        } else {
+          showToast('สั่งทำงานไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      } finally {
+        button.disabled = false;
+        button.innerHTML = original;
+      }
+    }
+
+    let currentLogViewMode = 'outbound'; // 'outbound' | 'pull' | 'bridge' | 'user'
+    let currentLogTargetID = null;
+    let currentLogTargetName = '';
+    let currentLogBackTab = 'outbound';
+
+    function navigateBackFromJobLogs() {
+      switchTab(currentLogBackTab || 'outbound');
+    }
+
+    function updateJobLogsHeaders(mode) {
+      const th1 = document.getElementById('job-logs-th-1');
+      const th2 = document.getElementById('job-logs-th-2');
+      const th3 = document.getElementById('job-logs-th-3');
+      const th4 = document.getElementById('job-logs-th-4');
+      const th5 = document.getElementById('job-logs-th-5');
+      const th6 = document.getElementById('job-logs-th-6');
+      if (!th2 || !th3 || !th4 || !th5 || !th6) return;
+
+      if (th1) th1.textContent = currentLanguage === 'en' ? 'Timestamp' : 'วัน/เวลา';
+      if (mode === 'user') {
+        th2.textContent = currentLanguage === 'en' ? 'Event Type' : 'ประเภทเหตุการณ์';
+        th3.textContent = currentLanguage === 'en' ? 'Protocol / IP' : 'โปรโตคอล / IP';
+        th4.textContent = currentLanguage === 'en' ? 'Activity / Details' : 'การดำเนินงาน / รายละเอียด';
+        th5.textContent = currentLanguage === 'en' ? 'SHA-256' : 'SHA-256 Hash';
+        th6.textContent = currentLanguage === 'en' ? 'Status' : 'สถานะ';
+      } else if (mode === 'pull') {
+        th2.textContent = currentLanguage === 'en' ? 'Protocol' : 'โปรโตคอล';
+        th3.textContent = currentLanguage === 'en' ? 'Source Host / User' : 'ต้นทาง Host / ผู้ใช้';
+        th4.textContent = currentLanguage === 'en' ? 'Pulled File / Details' : 'ไฟล์ที่ดึง / รายละเอียด';
+        th5.textContent = currentLanguage === 'en' ? 'SHA-256' : 'SHA-256 Hash';
+        th6.textContent = currentLanguage === 'en' ? 'Status' : 'สถานะ';
+      } else if (mode === 'bridge') {
+        th2.textContent = currentLanguage === 'en' ? 'Type' : 'ประเภทงาน';
+        th3.textContent = currentLanguage === 'en' ? 'Source -> Dest' : 'ต้นทาง -> ปลายทาง';
+        th4.textContent = currentLanguage === 'en' ? 'File / Relay Details' : 'ไฟล์ที่ส่งต่อ / รายละเอียด';
+        th5.textContent = currentLanguage === 'en' ? 'SHA-256' : 'SHA-256 Hash';
+        th6.textContent = currentLanguage === 'en' ? 'Status' : 'สถานะ';
+      } else {
+        th2.textContent = currentLanguage === 'en' ? 'Protocol' : 'โปรโตคอล';
+        th3.textContent = currentLanguage === 'en' ? 'Target Host / User' : 'ปลายทาง / ผู้ใช้';
+        th4.textContent = currentLanguage === 'en' ? 'Sent File / Details' : 'ไฟล์ที่ส่ง / รายละเอียด';
+        th5.textContent = currentLanguage === 'en' ? 'SHA-256' : 'SHA-256 Hash';
+        th6.textContent = currentLanguage === 'en' ? 'Status' : 'สถานะ';
+      }
+    }
+
     function showOutboundJobLogs(id) {
       const job = outboundJobsById.get(Number(id));
       if (!job) return;
-      selectedOutboundJobID = Number(job.id);
-      selectedOutboundJobName = job.name || '';
+      currentLogViewMode = 'outbound';
+      currentLogTargetID = Number(job.id);
+      currentLogTargetName = job.name || '';
+      currentLogBackTab = 'outbound';
       jobLogsPage = 1;
-      document.getElementById('job-logs-title').textContent = currentLanguage === 'en' ? 'Transfer history' : 'ประวัติการส่งไฟล์';
-      document.getElementById('job-logs-subtitle').textContent = selectedOutboundJobName;
-      document.getElementById('job-logs-back-label').textContent = currentLanguage === 'en' ? 'Back to outbound jobs' : 'กลับไปหน้าส่งออก';
+
+      document.getElementById('job-logs-title').textContent = currentLanguage === 'en' ? 'Outbound Transfer History' : 'ประวัติการส่งไฟล์';
+      document.getElementById('job-logs-subtitle').textContent = currentLogTargetName;
+      document.getElementById('job-logs-back-label').textContent = currentLanguage === 'en' ? 'Back to outbound jobs' : 'กลับไปหน้าตารางเวลาส่งออก';
       document.getElementById('job-logs-refresh-label').textContent = currentLanguage === 'en' ? 'Refresh' : 'รีเฟรช';
       document.getElementById('job-logs-show-label').textContent = currentLanguage === 'en' ? 'Show' : 'แสดง';
+      updateJobLogsHeaders('outbound');
       switchTab('job-logs');
+      loadJobLogsUnified();
     }
 
-    async function loadOutboundJobLogs() {
-      const jobID = selectedOutboundJobID;
-      if (!jobID) return;
+    function showPullJobLogs(id) {
+      const job = pullJobsById.get(Number(id));
+      if (!job) return;
+      currentLogViewMode = 'pull';
+      currentLogTargetID = Number(job.id);
+      currentLogTargetName = job.name || '';
+      currentLogBackTab = 'inbound-pull';
+      jobLogsPage = 1;
+
+      document.getElementById('job-logs-title').textContent = currentLanguage === 'en' ? 'Inbound Pull History' : 'ประวัติการดึงไฟล์';
+      document.getElementById('job-logs-subtitle').textContent = currentLogTargetName;
+      document.getElementById('job-logs-back-label').textContent = currentLanguage === 'en' ? 'Back to pull jobs' : 'กลับไปหน้าตารางเวลาดึงเข้า';
+      document.getElementById('job-logs-refresh-label').textContent = currentLanguage === 'en' ? 'Refresh' : 'รีเฟรช';
+      document.getElementById('job-logs-show-label').textContent = currentLanguage === 'en' ? 'Show' : 'แสดง';
+      updateJobLogsHeaders('pull');
+      switchTab('job-logs');
+      loadJobLogsUnified();
+    }
+
+    function showBridgeLogs(id) {
+      const bridge = (cachedBridges || []).find(item => Number(item.id) === Number(id));
+      if (!bridge) return;
+      currentLogViewMode = 'bridge';
+      currentLogTargetID = Number(bridge.id);
+      currentLogTargetName = bridge.name || '';
+      currentLogBackTab = 'account-bridge';
+      jobLogsPage = 1;
+
+      document.getElementById('job-logs-title').textContent = currentLanguage === 'en' ? 'Account Relay History' : 'ประวัติการส่งต่อข้ามบัญชี';
+      document.getElementById('job-logs-subtitle').textContent = currentLogTargetName;
+      document.getElementById('job-logs-back-label').textContent = currentLanguage === 'en' ? 'Back to relay bridges' : 'กลับไปหน้าส่งต่อข้ามบัญชี';
+      document.getElementById('job-logs-refresh-label').textContent = currentLanguage === 'en' ? 'Refresh' : 'รีเฟรช';
+      document.getElementById('job-logs-show-label').textContent = currentLanguage === 'en' ? 'Show' : 'แสดง';
+      updateJobLogsHeaders('bridge');
+      switchTab('job-logs');
+      loadJobLogsUnified();
+    }
+
+    function showUserLogs(username) {
+      if (!username) return;
+      currentLogViewMode = 'user';
+      currentLogTargetID = username;
+      currentLogTargetName = `@${username}`;
+      currentLogBackTab = 'inbound';
+      jobLogsPage = 1;
+
+      document.getElementById('job-logs-title').textContent = currentLanguage === 'en' ? `User Activity History: @${username}` : `ประวัติการทำงานของผู้ใช้งาน: @${username}`;
+      document.getElementById('job-logs-subtitle').textContent = currentLanguage === 'en' ? `Comprehensive SFTP login sessions, file transfers, and security events for @${username}` : `บันทึกการเข้าสู่ระบบ (Login), อัปโหลดไฟล์, และกิจกรรม SFTP ทั้งหมดของ @${username}`;
+      document.getElementById('job-logs-back-label').textContent = currentLanguage === 'en' ? 'Back to SFTP accounts' : 'กลับไปหน้าจัดการผู้ใช้ SFTP';
+      document.getElementById('job-logs-refresh-label').textContent = currentLanguage === 'en' ? 'Refresh' : 'รีเฟรช';
+      document.getElementById('job-logs-show-label').textContent = currentLanguage === 'en' ? 'Show' : 'แสดง';
+      updateJobLogsHeaders('user');
+      switchTab('job-logs');
+      loadJobLogsUnified();
+    }
+
+    async function loadJobLogsUnified() {
+      if (!currentLogTargetID) return;
       const requestId = ++jobLogsRequestId;
       const table = document.getElementById('job-logs-table');
+      let url = '';
       try {
         const params = new URLSearchParams({ page: String(jobLogsPage), page_size: String(jobLogsPageSize) });
-        const res = await fetch(`${API_BASE}/outbound/jobs/${jobID}/logs?${params.toString()}`);
-        if (requestId !== jobLogsRequestId || jobID !== selectedOutboundJobID) return;
-        if (!res.ok) throw new Error('Could not load outbound job logs');
+        if (currentLogViewMode === 'outbound') {
+          url = `${API_BASE}/outbound/jobs/${currentLogTargetID}/logs?${params.toString()}`;
+        } else if (currentLogViewMode === 'pull') {
+          url = `${API_BASE}/inbound/pull-jobs/${currentLogTargetID}/logs?${params.toString()}`;
+        } else if (currentLogViewMode === 'bridge') {
+          url = `${API_BASE}/account-bridges/${currentLogTargetID}/logs?${params.toString()}`;
+        } else if (currentLogViewMode === 'user') {
+          url = `${API_BASE}/logs?username=${encodeURIComponent(currentLogTargetID)}&${params.toString()}`;
+        }
+
+        if (!url) return;
+
+        const res = await fetch(url);
+        if (requestId !== jobLogsRequestId) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}: Could not load logs`);
         const logs = await res.json() || [];
-        const total = Number(res.headers.get('X-Total-Count') || logs.length);
+        const total = Number(res.headers.get('X-Total-Count') || (Array.isArray(logs) ? logs.length : 0));
         jobLogsTotalPages = Math.max(1, Number(res.headers.get('X-Total-Pages') || 1));
         jobLogsPage = Number(res.headers.get('X-Page') || jobLogsPage);
         const first = total ? (jobLogsPage - 1) * jobLogsPageSize + 1 : 0;
         const last = Math.min(jobLogsPage * jobLogsPageSize, total);
-        document.getElementById('job-logs-pagination-info').textContent = total === 0
-          ? (currentLanguage === 'en' ? 'No transfer history' : 'ยังไม่มีประวัติการส่งไฟล์')
-          : currentLanguage === 'en'
-            ? `Showing ${first}–${last} of ${total} records`
-            : `แสดง ${first}–${last} จาก ${total} รายการ`;
-        renderPagination('job-logs-pagination-pages', jobLogsPage, jobLogsTotalPages, 'goToOutboundJobLogsPage');
-        if (!logs.length) {
-          table.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-500">${currentLanguage === 'en' ? 'No transfer history for this job' : 'ไม่มีประวัติการส่งไฟล์ของงานนี้'}</td></tr>`;
+
+        const paginationInfoEl = document.getElementById('job-logs-pagination-info');
+        if (paginationInfoEl) {
+          paginationInfoEl.textContent = total === 0
+            ? (currentLanguage === 'en' ? 'No history records' : 'ยังไม่มีประวัติการทำงาน')
+            : currentLanguage === 'en'
+              ? `Showing ${first}–${last} of ${total} records`
+              : `แสดง ${first}–${last} จาก ${total} รายการ`;
+        }
+        renderPagination('job-logs-pagination-pages', jobLogsPage, jobLogsTotalPages, 'goToJobLogsPageUnified');
+
+        if (!Array.isArray(logs) || !logs.length) {
+          if (table) table.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-500">${currentLanguage === 'en' ? 'No history records found' : 'ไม่มีประวัติการทำงานในรายการนี้'}</td></tr>`;
           return;
         }
-        table.innerHTML = logs.map(log => {
+
+        if (table) {
+          table.innerHTML = logs.map(log => {
           const statusClass = log.status === 'SUCCESS'
             ? 'bg-emerald-500/10 text-brand-400 border border-emerald-500/20'
-            : (log.status === 'WARNING' || log.status === 'UNBLOCKED')
+            : (log.status === 'WARNING' || log.status === 'UNBLOCKED' || log.status === 'WAITING_CONTROL')
               ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
               : 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
-          const details = escapeHTML(log.file_name || log.details || '');
+          const details = escapeHTML(log.file_name || log.details || '-');
           const timestamp = new Date(log.timestamp).toLocaleString(getLocale());
-          const protocol = String(log.protocol || '').toUpperCase();
-          const userAndIP = `${log.username || ''}${log.client_ip ? ` (${log.client_ip})` : ''}`;
           const hash = log.file_hash || '-';
           const statusLabel = formatLogStatus(log.status);
+
+          if (currentLogViewMode === 'user') {
+            let badgeClass = 'text-brand-400 bg-emerald-500/10 border-emerald-500/20';
+            if (log.event_type === 'LOGIN') badgeClass = 'text-accent-blue bg-blue-500/10 border-blue-500/20';
+            else if (log.event_type === 'USER_MGMT') badgeClass = 'text-accent-purple bg-purple-500/10 border-purple-500/20';
+            else if (log.event_type === 'OUTBOUND_FILE') badgeClass = 'text-accent-cyan bg-cyan-500/10 border-cyan-500/20';
+            else if (log.event_type === 'INBOUND_FILE') badgeClass = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+            else if (log.event_type === 'ACCOUNT_BRIDGE') badgeClass = 'text-teal-400 bg-teal-500/10 border-teal-500/20';
+            else if (log.event_type === 'SFTP_SECURITY' || log.event_type === 'PIN_LOCKOUT') badgeClass = 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+
+            const eventTypeDisplay = escapeHTML(log.event_type || 'SFTP');
+            const protocolAndIP = `${escapeHTML(String(log.protocol || 'SFTP').toUpperCase())}${log.client_ip ? ` · <span class="text-slate-400 font-mono">${escapeHTML(log.client_ip)}</span>` : ''}`;
+
+            return `<tr class="hover:bg-dark-850/50 transition">
+              <td class="py-1.5 px-3 text-slate-400 font-mono"><span class="block truncate whitespace-nowrap" title="${escapeHTML(timestamp)}">${escapeHTML(timestamp)}</span></td>
+              <td class="py-1.5 px-3 overflow-hidden">
+                <span class="inline-block max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-mono border ${badgeClass}" title="${eventTypeDisplay}">
+                  ${eventTypeDisplay}
+                </span>
+              </td>
+              <td class="py-1.5 px-3 text-slate-300"><span class="block truncate whitespace-nowrap">${protocolAndIP}</span></td>
+              <td class="py-1.5 px-3 text-slate-300"><span class="block truncate whitespace-nowrap" title="${details}">${details}</span></td>
+              <td class="py-1.5 px-3 font-mono text-[10px] text-slate-500"><span class="block truncate whitespace-nowrap" title="${escapeHTML(hash)}">${escapeHTML(hash)}</span></td>
+              <td class="py-1.5 px-3 whitespace-nowrap"><span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono whitespace-nowrap ${statusClass}" title="${escapeHTML(statusLabel)}">${statusLabel}</span></td>
+            </tr>`;
+          }
+
+          const protocol = String(log.protocol || '').toUpperCase();
+          const userAndIP = `${log.username || ''}${log.client_ip ? ` (${log.client_ip})` : ''}`;
           return `<tr class="hover:bg-dark-850/50 transition">
-            <td class="py-1.5 px-3 text-slate-400"><span class="block truncate whitespace-nowrap" title="${escapeHTML(timestamp)}">${escapeHTML(timestamp)}</span></td>
+            <td class="py-1.5 px-3 text-slate-400 font-mono"><span class="block truncate whitespace-nowrap" title="${escapeHTML(timestamp)}">${escapeHTML(timestamp)}</span></td>
             <td class="py-1.5 px-3 font-semibold text-slate-300"><span class="block truncate whitespace-nowrap" title="${escapeHTML(protocol)}">${escapeHTML(protocol)}</span></td>
             <td class="py-1.5 px-3 text-slate-300"><span class="block truncate whitespace-nowrap" title="${escapeHTML(userAndIP)}">${escapeHTML(log.username || '')}${log.client_ip ? ` <span class="text-slate-500">(${escapeHTML(log.client_ip)})</span>` : ''}</span></td>
-            <td class="py-1.5 px-3 text-slate-300"><span class="block truncate whitespace-nowrap" title="${escapeHTML(log.file_name || log.details || '')}">${details}</span></td>
+            <td class="py-1.5 px-3 text-slate-300"><span class="block truncate whitespace-nowrap" title="${details}">${details}</span></td>
             <td class="py-1.5 px-3 font-mono text-[10px] text-slate-500"><span class="block truncate whitespace-nowrap" title="${escapeHTML(hash)}">${escapeHTML(hash)}</span></td>
             <td class="py-1.5 px-3 whitespace-nowrap"><span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono whitespace-nowrap ${statusClass}" title="${escapeHTML(statusLabel)}">${statusLabel}</span></td>
           </tr>`;
         }).join('');
+        }
       } catch (error) {
-        if (requestId === jobLogsRequestId) table.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-400">${currentLanguage === 'en' ? 'Unable to load this job’s transfer history' : 'โหลดประวัติการส่งไฟล์ของงานนี้ไม่สำเร็จ'}</td></tr>`;
+        console.error('[loadJobLogsUnified error]', error, 'URL was:', url);
+        if (requestId === jobLogsRequestId) table.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-400">${currentLanguage === 'en' ? 'Unable to load history' : 'โหลดประวัติการทำงานไม่สำเร็จ'}</td></tr>`;
       }
     }
 
-    function changeOutboundJobLogsPageSize() {
+    function changeJobLogsPageSizeUnified() {
       jobLogsPageSize = Number(document.getElementById('job-logs-page-size').value) || 10;
       jobLogsPage = 1;
-      loadOutboundJobLogs();
+      loadJobLogsUnified();
     }
 
-    function goToOutboundJobLogsPage(page) {
+    function goToJobLogsPageUnified(page) {
       if (!Number.isInteger(page) || page < 1 || page > jobLogsTotalPages || page === jobLogsPage) return;
       jobLogsPage = page;
-      loadOutboundJobLogs();
+      loadJobLogsUnified();
     }
+
+    // Aliases for compatibility
+    function loadOutboundJobLogs() { loadJobLogsUnified(); }
+    function changeOutboundJobLogsPageSize() { changeJobLogsPageSizeUnified(); }
+    function goToOutboundJobLogsPage(page) { goToJobLogsPageUnified(page); }
 
     function changeLogsPageSize() {
       logsPageSize = Number(document.getElementById('logs-page-size').value) || 10;
