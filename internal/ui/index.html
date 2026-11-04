@@ -1326,7 +1326,7 @@
           <input type="text" id="pgp-gen-name" placeholder="Odoo SCB Bridge" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">อีเมล (Email) <span class="text-rose-400">*</span></label>
+          <label class="block text-xs font-medium text-slate-300 mb-1">อีเมล (Email - ทางเลือก)</label>
           <input type="email" id="pgp-gen-email" placeholder="bridge@example.com" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
         </div>
         <div>
@@ -3066,10 +3066,6 @@
 
       if (!name) {
         err.innerText = currentLanguage === 'en' ? 'Please enter a name/identity.' : 'กรุณากรอกชื่อผู้ใช้งานหรือระบบ';
-        return;
-      }
-      if (!email) {
-        err.innerText = currentLanguage === 'en' ? 'Please enter an email.' : 'กรุณากรอกอีเมล';
         return;
       }
 

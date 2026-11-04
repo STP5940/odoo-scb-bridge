@@ -212,7 +212,12 @@ func EncryptFilePGP(srcPath, dstPath string, recipientPubKeyArmored, signerPrivK
 	if err != nil {
 		return fmt.Errorf("encode armor: %w", err)
 	}
-	defer armoredWriter.Close()
+	var armorClosed bool
+	defer func() {
+		if !armorClosed {
+			_ = armoredWriter.Close()
+		}
+	}()
 
 	hints := &openpgp.FileHints{
 		IsBinary: true,
@@ -238,6 +243,7 @@ func EncryptFilePGP(srcPath, dstPath string, recipientPubKeyArmored, signerPrivK
 		return fmt.Errorf("close encryption pipe: %w", err)
 	}
 
+	armorClosed = true
 	if err := armoredWriter.Close(); err != nil {
 		return fmt.Errorf("close armored writer: %w", err)
 	}

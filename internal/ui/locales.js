@@ -1020,8 +1020,8 @@ window.APP_LANGUAGE_PAIRS = [
     "User or System Name (Identity)"
   ],
   [
-    "อีเมล (Email)",
-    "Email"
+    "อีเมล (Email - ทางเลือก)",
+    "Email (Optional)"
   ],
   [
     "หมายเหตุ (Comment - ทางเลือก)",

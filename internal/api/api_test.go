@@ -286,6 +286,25 @@ func TestHandlePGPGenerateAndValidate(t *testing.T) {
 		t.Fatalf("missing public key block in response")
 	}
 
+	// 1.1 Generate PGP Key without email (optional email)
+	bodyNoEmail := strings.NewReader(`{"name":"Test Issuer No Email"}`)
+	reqNoEmail := httptest.NewRequest("POST", "/api/pgp/generate", bodyNoEmail)
+	recNoEmail := httptest.NewRecorder()
+	server.handlePGPGenerate(recNoEmail, reqNoEmail)
+	if recNoEmail.Code != 200 {
+		t.Fatalf("expected 200 for generation without email, got %d: %s", recNoEmail.Code, recNoEmail.Body.String())
+	}
+	var resNoEmail struct {
+		PublicKey  string `json:"public_key"`
+		PrivateKey string `json:"private_key"`
+	}
+	if err := json.Unmarshal(recNoEmail.Body.Bytes(), &resNoEmail); err != nil {
+		t.Fatalf("unmarshal no email: %v", err)
+	}
+	if !strings.Contains(resNoEmail.PublicKey, "BEGIN PGP PUBLIC KEY BLOCK") {
+		t.Fatalf("missing public key block in response without email")
+	}
+
 	// 2. Validate Public Key
 	validPayload, _ := json.Marshal(map[string]string{
 		"key_type": "public",

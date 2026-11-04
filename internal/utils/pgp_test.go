@@ -106,3 +106,40 @@ func TestPGPWithoutBlankLine(t *testing.T) {
 		t.Fatalf("NormalizePGPArmor did not restore blank line: %s", normalizedPub)
 	}
 }
+
+func TestEncryptSingleArmorEnd(t *testing.T) {
+	pub, priv, err := GeneratePGPKeyPair("Signer", "signer@test.com", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tmpDir := t.TempDir()
+	src := filepath.Join(tmpDir, "sample.txt")
+	dst := filepath.Join(tmpDir, "sample.txt.pgp")
+
+	if err := os.WriteFile(src, []byte("Test single armor footer data 2026\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := EncryptFilePGP(src, dst, pub, priv, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	contentBytes, err := os.ReadFile(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	content := string(contentBytes)
+
+	// Ensure there is only 1 instance of -----END PGP MESSAGE-----
+	count := strings.Count(content, "-----END PGP MESSAGE-----")
+	if count != 1 {
+		t.Fatalf("expected exactly 1 '-----END PGP MESSAGE-----', got %d. Content:\n%s", count, content)
+	}
+
+	// Ensure it ends cleanly with -----END PGP MESSAGE----- (or with trailing newline)
+	trimmed := strings.TrimSpace(content)
+	if !strings.HasSuffix(trimmed, "-----END PGP MESSAGE-----") {
+		t.Fatalf("expected content to end cleanly with '-----END PGP MESSAGE-----', got:\n%s", trimmed)
+	}
+}
