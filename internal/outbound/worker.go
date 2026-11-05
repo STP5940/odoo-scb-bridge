@@ -61,6 +61,15 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 
 		fileName := info.Name()
 
+		// Don't process files inside archive folder if glob matched it
+		if strings.EqualFold(fileName, "archive") {
+			continue
+		}
+		// Skip documentation / guide files (e.g. README_...)
+		if strings.HasPrefix(strings.ToUpper(fileName), "README") {
+			continue
+		}
+
 		// If this is a control file, do not treat it as a standalone data file
 		if job.RequireControlFile && strings.HasSuffix(strings.ToLower(fileName), strings.ToLower(ctrlExt)) {
 			continue

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"odoo-scb-bridge/internal/database"
@@ -16,12 +17,19 @@ import (
 type Worker struct {
 	db            *database.DB
 	baseTargetDir string
+	ticker        *time.Ticker
+	stopChan      chan struct{}
+	runningMu     sync.Mutex
+	isWatching    bool
+	activeJobsMu  sync.Mutex
+	activeJobs    map[int64]bool
 }
 
 func NewWorker(db *database.DB, baseTargetDir string) *Worker {
 	return &Worker{
 		db:            db,
 		baseTargetDir: baseTargetDir,
+		activeJobs:    make(map[int64]bool),
 	}
 }
 
@@ -41,11 +49,40 @@ func (w *Worker) getBaseTargetDir() string {
 	return "./inbound"
 }
 
+// isFileReady checks if the file can be opened, ensuring it is not currently locked exclusively by another process
+func isFileReady(path string) bool {
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		rf, rErr := os.Open(path)
+		if rErr != nil {
+			return false
+		}
+		_ = rf.Close()
+		return true
+	}
+	_ = f.Close()
+	return true
+}
+
 // ExecuteBridge executes a single account-to-account relay bridge
 func (w *Worker) ExecuteBridge(bridge *models.AccountBridgeJob) error {
 	if bridge == nil {
 		return fmt.Errorf("bridge job is nil")
 	}
+
+	w.activeJobsMu.Lock()
+	if w.activeJobs[bridge.ID] {
+		w.activeJobsMu.Unlock()
+		return nil // Already running, skip concurrent execution
+	}
+	w.activeJobs[bridge.ID] = true
+	w.activeJobsMu.Unlock()
+
+	defer func() {
+		w.activeJobsMu.Lock()
+		delete(w.activeJobs, bridge.ID)
+		w.activeJobsMu.Unlock()
+	}()
 
 	sourceUser, err := w.db.GetUserByID(bridge.SourceUserID)
 	if err != nil || !sourceUser.Enabled {
@@ -79,8 +116,8 @@ func (w *Worker) ExecuteBridge(bridge *models.AccountBridgeJob) error {
 	}
 
 	pattern := strings.TrimSpace(bridge.FilePattern)
-	if pattern == "" {
-		pattern = "*.*"
+	if pattern == "" || pattern == "*.*" {
+		pattern = "*"
 	}
 	// If the pattern contains subfolder that was already prepended, trim it to avoid duplicate matching
 	if strings.TrimSpace(bridge.SourceSubfolder) != "" {
@@ -115,8 +152,12 @@ func (w *Worker) ExecuteBridge(bridge *models.AccountBridgeJob) error {
 		if strings.EqualFold(fileName, "archive") {
 			continue
 		}
-		// Safety Guard: Account Relay Bridge NEVER touches .ctrl companion files (SCB ownership)
-		if strings.HasSuffix(strings.ToLower(fileName), ".ctrl") {
+		// Skip documentation / guide files (e.g. README_...)
+		if strings.HasPrefix(strings.ToUpper(fileName), "README") {
+			continue
+		}
+		// If file is still being written/copied by Windows Explorer, skip this cycle
+		if !isFileReady(filePath) {
 			continue
 		}
 
@@ -259,5 +300,74 @@ func (w *Worker) handlePostAction(bridge *models.AccountBridgeJob, sourceDir, fi
 		_ = os.MkdirAll(archiveDir, 0750)
 		target := filepath.Join(archiveDir, fileName)
 		_ = utils.MoveFile(filePath, target)
+	}
+}
+
+// StartWatcher starts background periodic polling for local files in active account bridge folders
+func (w *Worker) StartWatcher(interval time.Duration) {
+	w.runningMu.Lock()
+	defer w.runningMu.Unlock()
+
+	if w.isWatching {
+		return
+	}
+	if interval <= 0 {
+		interval = 15 * time.Second
+	}
+
+	w.ticker = time.NewTicker(interval)
+	w.stopChan = make(chan struct{})
+	w.isWatching = true
+
+	go func() {
+		log.Printf("[Bridge] Background folder watcher started (interval: %v)", interval)
+		// Run initial check immediately
+		w.ScanAllActiveBridges()
+
+		for {
+			select {
+			case <-w.ticker.C:
+				w.ScanAllActiveBridges()
+			case <-w.stopChan:
+				log.Println("[Bridge] Background folder watcher stopped")
+				return
+			}
+		}
+	}()
+}
+
+// StopWatcher cleanly stops background folder watching
+func (w *Worker) StopWatcher() {
+	w.runningMu.Lock()
+	defer w.runningMu.Unlock()
+
+	if !w.isWatching {
+		return
+	}
+	if w.ticker != nil {
+		w.ticker.Stop()
+	}
+	if w.stopChan != nil {
+		close(w.stopChan)
+	}
+	w.isWatching = false
+}
+
+// ScanAllActiveBridges scans and triggers all enabled account bridges
+func (w *Worker) ScanAllActiveBridges() {
+	bridges, err := w.db.ListAccountBridges()
+	if err != nil {
+		return
+	}
+	for _, b := range bridges {
+		if !b.Enabled {
+			continue
+		}
+		bridgeCopy := b
+		go func() {
+			if err := w.ExecuteBridge(&bridgeCopy); err != nil {
+				log.Printf("[Bridge] Auto-scan bridge %d (%s) failed: %v", bridgeCopy.ID, bridgeCopy.Name, err)
+			}
+		}()
 	}
 }

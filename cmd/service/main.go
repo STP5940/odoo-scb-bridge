@@ -27,6 +27,7 @@ type program struct {
 	sftpServer   *sftp.Server
 	apiServer    *api.Server
 	scheduler    *scheduler.Manager
+	bridgeWorker *bridge.Worker
 	license      *license.Manager
 	activationMu sync.Mutex
 }
@@ -89,9 +90,9 @@ func (p *program) run() {
 	// Keep activation and status APIs available before activation, but do not
 	// expose SFTP or scheduled transfers until the signed license is valid.
 	p.sftpServer = sftp.NewServer(inboundCfg.SFTPPort, inboundCfg.TargetDir, inboundCfg.TempDir, db)
-	bridgeWorker := bridge.NewWorker(db, inboundCfg.TargetDir)
+	p.bridgeWorker = bridge.NewWorker(db, inboundCfg.TargetDir)
 	p.sftpServer.SetOnFilesUploaded(func(username string, files []string) {
-		bridgeWorker.TriggerBridgesForUsername(username)
+		p.bridgeWorker.TriggerBridgesForUsername(username)
 	})
 	p.scheduler = scheduler.NewManager(db)
 	p.license = license.NewManager(filepath.Join(baseDir, "data", "license.dat"))
@@ -125,6 +126,9 @@ func (p *program) startLicensedServices() {
 	if p.scheduler != nil {
 		p.scheduler.Start()
 	}
+	if p.bridgeWorker != nil {
+		p.bridgeWorker.StartWatcher(15 * time.Second)
+	}
 }
 
 func (p *program) stopLicensedServices() {
@@ -136,6 +140,9 @@ func (p *program) stopLicensedServices() {
 	if p.scheduler != nil {
 		p.scheduler.Stop()
 	}
+	if p.bridgeWorker != nil {
+		p.bridgeWorker.StopWatcher()
+	}
 }
 
 func (p *program) Stop(s service.Service) error {
@@ -146,6 +153,9 @@ func (p *program) Stop(s service.Service) error {
 	}
 	if p.scheduler != nil {
 		p.scheduler.Stop()
+	}
+	if p.bridgeWorker != nil {
+		p.bridgeWorker.StopWatcher()
 	}
 	if p.apiServer != nil {
 		_ = p.apiServer.Stop()

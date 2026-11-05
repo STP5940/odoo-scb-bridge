@@ -201,3 +201,95 @@ func TestAccountBridgePGPEncryption(t *testing.T) {
 		t.Fatalf("Source file was not archived properly: %v", err)
 	}
 }
+
+func TestAccountBridgeSkipsReadmeAndArchive(t *testing.T) {
+	tmpDir, err := os.MkdirTemp("", "bridge_skip_test_*")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tmpDir)
+
+	dbPath := filepath.Join(tmpDir, "test.db")
+	db, err := database.Init(dbPath)
+	if err != nil {
+		t.Fatalf("Failed to init db: %v", err)
+	}
+
+	u1 := &models.User{Username: "odoo_dev", Password: "pwd", RootDir: "users/1", Enabled: true}
+	u2 := &models.User{Username: "ptvn_dev", Password: "pwd", RootDir: "users/2", Enabled: true}
+	_ = db.SaveUser(u1)
+	_ = db.SaveUser(u2)
+
+	users, _ := db.ListUsers()
+	var odooID, ptvnID int64
+	for _, u := range users {
+		if u.Username == "odoo_dev" {
+			odooID = u.ID
+		} else if u.Username == "ptvn_dev" {
+			ptvnID = u.ID
+		}
+	}
+
+	worker := NewWorker(db, tmpDir)
+
+	odooUser, _ := db.GetUserByID(odooID)
+	ptvnUser, _ := db.GetUserByID(ptvnID)
+	sourceDir := filepath.Join(tmpDir, filepath.FromSlash(odooUser.RootDir), "to_ptvn")
+	targetDir := filepath.Join(tmpDir, filepath.FromSlash(ptvnUser.RootDir))
+	_ = os.MkdirAll(sourceDir, 0755)
+	_ = os.MkdirAll(targetDir, 0755)
+
+	// Create README guide file and archive folder with old file
+	readmePath := filepath.Join(sourceDir, "README_odoo_dev_TO_PTVN.txt")
+	_ = os.WriteFile(readmePath, []byte("Guide manual text"), 0644)
+
+	archiveDir := filepath.Join(sourceDir, "archive")
+	_ = os.MkdirAll(archiveDir, 0755)
+	_ = os.WriteFile(filepath.Join(archiveDir, "old_archived.txt"), []byte("Archived data"), 0644)
+
+	// Create real file to be transferred
+	demoPath := filepath.Join(sourceDir, "Demo.txt")
+	_ = os.WriteFile(demoPath, []byte("Demo content"), 0644)
+
+	job := &models.AccountBridgeJob{
+		Name:            "Odoo DEV to PTVN DEV",
+		SourceUserID:    odooID,
+		SourceSubfolder: "to_ptvn",
+		TargetUserID:    ptvnID,
+		TargetSubfolder: "",
+		FilePattern:     "*.*",
+		PGPEnabled:      false,
+		PostAction:      "archive",
+		Enabled:         true,
+	}
+	_ = db.SaveAccountBridge(job)
+
+	savedBridge, err := db.GetAccountBridge(job.ID)
+	if err != nil {
+		t.Fatalf("Failed to retrieve bridge: %v", err)
+	}
+	if err := worker.ExecuteBridge(savedBridge); err != nil {
+		t.Fatalf("ExecuteBridge failed: %v", err)
+	}
+	refreshed, _ := db.GetAccountBridge(job.ID)
+	t.Logf("Bridge result: status=%s, error=%s", refreshed.LastStatus, refreshed.LastError)
+
+	// 1. README should NOT be transferred to target, and still present at source
+	if _, err := os.Stat(filepath.Join(targetDir, "README_odoo_dev_TO_PTVN.txt")); !os.IsNotExist(err) {
+		t.Fatalf("README file should NOT have been transferred to target")
+	}
+	if _, err := os.Stat(readmePath); err != nil {
+		t.Fatalf("README file should still remain intact in source folder: %v", err)
+	}
+
+	// 2. Demo.txt SHOULD be transferred to target
+	targetDemo := filepath.Join(targetDir, "Demo.txt")
+	if _, err := os.Stat(targetDemo); err != nil {
+		t.Fatalf("Demo.txt should have been transferred to target: %v", err)
+	}
+
+	// 3. Demo.txt should be moved to source archive
+	if _, err := os.Stat(filepath.Join(archiveDir, "Demo.txt")); err != nil {
+		t.Fatalf("Demo.txt should have been moved to archive folder: %v", err)
+	}
+}
