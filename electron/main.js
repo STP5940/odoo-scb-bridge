@@ -1,6 +1,6 @@
 process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true';
 
-const { app, BrowserWindow, ipcMain, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, shell, dialog } = require('electron');
 const { execFile } = require('child_process');
 const os = require('os');
 const { promisify } = require('util');
@@ -203,6 +203,24 @@ ipcMain.handle('open-folder', async (_event, folderPath) => {
   if (error) throw new Error(error);
   return { ok: true };
 });
+ipcMain.handle('select-folder', async (_event, defaultPath) => {
+  const options = {
+    properties: ['openDirectory', 'createDirectory'],
+    title: 'เลือกโฟลเดอร์ (Select Folder)'
+  };
+  if (defaultPath && typeof defaultPath === 'string' && defaultPath.trim()) {
+    try {
+      if (fs.existsSync(defaultPath.trim())) {
+        options.defaultPath = defaultPath.trim();
+      }
+    } catch (_) {}
+  }
+  const result = await dialog.showOpenDialog(mainWindow, options);
+  if (result.canceled || !result.filePaths || !result.filePaths.length) {
+    return { canceled: true };
+  }
+  return { canceled: false, folderPath: result.filePaths[0] };
+});
 ipcMain.handle('pin-setup', (_event, pin) => {
   if (readPinRecord()) throw new Error('PIN is already configured');
   savePin(pin);
@@ -241,6 +259,9 @@ async function queryServiceState() {
 }
 
 ipcMain.handle('service-status', async () => {
+  if (devBackendProcess && !devBackendProcess.killed) {
+    return { available: true, state: 'RUNNING', running: true };
+  }
   try {
     const state = await queryServiceState();
     return { available: true, state, running: state === 'RUNNING' };
@@ -353,7 +374,77 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
-app.whenReady().then(createWindow);
+let devBackendProcess = null;
+
+function checkPort9527FoldersApi() {
+  return new Promise((resolve) => {
+    const req = http.get('http://127.0.0.1:9527/api/users/folders?id=1&subpath=/', { timeout: 1000 }, (res) => {
+      const ct = res.headers['content-type'] || '';
+      resolve(res.statusCode === 200 && ct.includes('application/json'));
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+  });
+}
+
+async function ensureDevBackend() {
+  if (app.isPackaged) return;
+
+  const isUpToDate = await checkPort9527FoldersApi();
+  if (isUpToDate) {
+    console.log('[DevBackend] Backend on 9527 is active with /api/users/folders support.');
+    return;
+  }
+
+  // If older service is running, stop it to let the dev build take over port 9527
+  try {
+    const { stdout } = await execFileAsync('sc.exe', ['query', serviceName], { windowsHide: true });
+    if (/STATE\s*:\s*\d+\s+RUNNING/i.test(stdout)) {
+      console.log('[DevBackend] Older service running on 9527; stopping to launch latest dev build...');
+      await execFileAsync('sc.exe', ['stop', serviceName], { windowsHide: true });
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  } catch (_) {}
+
+  // Spawn local dist/bridge_service.exe
+  const rootDir = path.resolve(__dirname, '..');
+  const exePath = path.join(rootDir, 'dist', 'bridge_service.exe');
+  if (fs.existsSync(exePath)) {
+    console.log('[DevBackend] Starting local dev backend:', exePath);
+    const { spawn } = require('child_process');
+    devBackendProcess = spawn(exePath, [], {
+      windowsHide: true,
+      stdio: 'ignore'
+    });
+    devBackendProcess.on('error', (err) => {
+      console.error('[DevBackend] Failed to start local backend:', err);
+    });
+    // Wait briefly for port 9527 to be ready
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setTimeout(r, 200));
+      if (await checkPort9527FoldersApi()) {
+        console.log('[DevBackend] Local dev backend ready on 9527.');
+        break;
+      }
+    }
+  }
+}
+
+async function startApplication() {
+  await ensureDevBackend();
+  createWindow();
+}
+
+app.whenReady().then(startApplication);
+
+app.on('will-quit', () => {
+  if (devBackendProcess) {
+    try {
+      devBackendProcess.kill();
+    } catch (_) {}
+    devBackendProcess = null;
+  }
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {

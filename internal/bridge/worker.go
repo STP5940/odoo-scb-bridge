@@ -61,7 +61,13 @@ func (w *Worker) ExecuteBridge(bridge *models.AccountBridgeJob) error {
 
 	baseDir := w.getBaseTargetDir()
 	sourceDir := filepath.Join(baseDir, filepath.FromSlash(sourceUser.RootDir))
+	if strings.TrimSpace(bridge.SourceSubfolder) != "" {
+		sourceDir = filepath.Join(sourceDir, filepath.FromSlash(strings.TrimSpace(bridge.SourceSubfolder)))
+	}
 	targetDir := filepath.Join(baseDir, filepath.FromSlash(targetUser.RootDir))
+	if strings.TrimSpace(bridge.TargetSubfolder) != "" {
+		targetDir = filepath.Join(targetDir, filepath.FromSlash(strings.TrimSpace(bridge.TargetSubfolder)))
+	}
 
 	if err := os.MkdirAll(sourceDir, 0750); err != nil {
 		w.db.UpdateAccountBridgeStatus(bridge.ID, "FAILED", fmt.Sprintf("Cannot create source dir: %v", err))
@@ -75,6 +81,13 @@ func (w *Worker) ExecuteBridge(bridge *models.AccountBridgeJob) error {
 	pattern := strings.TrimSpace(bridge.FilePattern)
 	if pattern == "" {
 		pattern = "*.*"
+	}
+	// If the pattern contains subfolder that was already prepended, trim it to avoid duplicate matching
+	if strings.TrimSpace(bridge.SourceSubfolder) != "" {
+		subPrefix := strings.Trim(filepath.ToSlash(strings.TrimSpace(bridge.SourceSubfolder)), "/") + "/"
+		if strings.HasPrefix(filepath.ToSlash(pattern), subPrefix) {
+			pattern = strings.TrimPrefix(filepath.ToSlash(pattern), subPrefix)
+		}
 	}
 
 	files, err := filepath.Glob(filepath.Join(sourceDir, pattern))

@@ -149,6 +149,7 @@ func (d *DB) migrate() error {
 		remote_password TEXT NOT NULL,
 		remote_dir TEXT NOT NULL,
 		file_pattern TEXT DEFAULT '*.*',
+		local_user_id INTEGER NOT NULL DEFAULT 0,
 		local_dir TEXT NOT NULL,
 		require_control_file INTEGER NOT NULL DEFAULT 0,
 		control_file_extension TEXT DEFAULT '.ctrl',
@@ -169,7 +170,9 @@ func (d *DB) migrate() error {
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL,
 		source_user_id INTEGER NOT NULL,
+		source_subfolder TEXT DEFAULT '',
 		target_user_id INTEGER NOT NULL,
+		target_subfolder TEXT DEFAULT '',
 		file_pattern TEXT DEFAULT '*.*',
 		pgp_enabled INTEGER NOT NULL DEFAULT 0,
 		pgp_recipient_public_key TEXT DEFAULT '',
@@ -258,6 +261,12 @@ func (d *DB) migrate() error {
 	}
 	if err := ensureAuditLogJobIDColumn(d.conn); err != nil {
 		return fmt.Errorf("migrate audit log job id: %w", err)
+	}
+	if err := ensureInboundPullLocalUserColumn(d.conn); err != nil {
+		return fmt.Errorf("migrate inbound pull local user: %w", err)
+	}
+	if err := ensureAccountBridgeSubfolderColumns(d.conn); err != nil {
+		return fmt.Errorf("migrate account bridge subfolders: %w", err)
 	}
 	if err := backfillOutboundLogJobIDs(d.conn); err != nil {
 		return fmt.Errorf("associate existing outbound logs with jobs: %w", err)
@@ -558,6 +567,72 @@ func ensureOutboundPGPColumns(conn *sql.DB) error {
 			if _, err := conn.Exec(fmt.Sprintf("ALTER TABLE outbound_jobs ADD COLUMN %s %s", col, colDef)); err != nil {
 				return err
 			}
+		}
+	}
+	return nil
+}
+
+func ensureInboundPullLocalUserColumn(conn *sql.DB) error {
+	rows, err := conn.Query("PRAGMA table_info(inbound_pull_jobs)")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	hasCol := false
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dfltValue interface{}
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk); err != nil {
+			return err
+		}
+		if strings.EqualFold(name, "local_user_id") {
+			hasCol = true
+			break
+		}
+	}
+	if !hasCol {
+		if _, err := conn.Exec("ALTER TABLE inbound_pull_jobs ADD COLUMN local_user_id INTEGER NOT NULL DEFAULT 0"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func ensureAccountBridgeSubfolderColumns(conn *sql.DB) error {
+	rows, err := conn.Query("PRAGMA table_info(account_bridges)")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	hasSourceSub := false
+	hasTargetSub := false
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dfltValue interface{}
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk); err != nil {
+			return err
+		}
+		if strings.EqualFold(name, "source_subfolder") {
+			hasSourceSub = true
+		}
+		if strings.EqualFold(name, "target_subfolder") {
+			hasTargetSub = true
+		}
+	}
+	if !hasSourceSub {
+		if _, err := conn.Exec("ALTER TABLE account_bridges ADD COLUMN source_subfolder TEXT DEFAULT ''"); err != nil {
+			return err
+		}
+	}
+	if !hasTargetSub {
+		if _, err := conn.Exec("ALTER TABLE account_bridges ADD COLUMN target_subfolder TEXT DEFAULT ''"); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -1415,7 +1490,7 @@ func (d *DB) ListInboundPullJobs() ([]models.InboundPullJob, error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
-	rows, err := d.conn.Query("SELECT id, name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, file_pattern, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM inbound_pull_jobs")
+	rows, err := d.conn.Query("SELECT id, name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM inbound_pull_jobs")
 	if err != nil {
 		return nil, err
 	}
@@ -1425,7 +1500,7 @@ func (d *DB) ListInboundPullJobs() ([]models.InboundPullJob, error) {
 	for rows.Next() {
 		var j models.InboundPullJob
 		var reqCtrl, decryptEnabled, enabled int
-		if err := rows.Scan(&j.ID, &j.Name, &j.CronExpr, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteDir, &j.FilePattern, &j.LocalDir, &reqCtrl, &j.ControlFileExtension, &decryptEnabled, &j.PGPPrivateKey, &j.PGPPassphrase, &j.RemotePostAction, &j.RemoteArchiveDir, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
+		if err := rows.Scan(&j.ID, &j.Name, &j.CronExpr, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteDir, &j.FilePattern, &j.LocalUserID, &j.LocalDir, &reqCtrl, &j.ControlFileExtension, &decryptEnabled, &j.PGPPrivateKey, &j.PGPPassphrase, &j.RemotePostAction, &j.RemoteArchiveDir, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
 			return nil, err
 		}
 		j.RequireControlFile = reqCtrl == 1
@@ -1443,7 +1518,7 @@ func (d *DB) GetInboundPullJob(id int64) (*models.InboundPullJob, error) {
 
 	var j models.InboundPullJob
 	var reqCtrl, decryptEnabled, enabled int
-	err := d.conn.QueryRow("SELECT id, name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, file_pattern, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM inbound_pull_jobs WHERE id=?", id).Scan(&j.ID, &j.Name, &j.CronExpr, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteDir, &j.FilePattern, &j.LocalDir, &reqCtrl, &j.ControlFileExtension, &decryptEnabled, &j.PGPPrivateKey, &j.PGPPassphrase, &j.RemotePostAction, &j.RemoteArchiveDir, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt)
+	err := d.conn.QueryRow("SELECT id, name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM inbound_pull_jobs WHERE id=?", id).Scan(&j.ID, &j.Name, &j.CronExpr, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteDir, &j.FilePattern, &j.LocalUserID, &j.LocalDir, &reqCtrl, &j.ControlFileExtension, &decryptEnabled, &j.PGPPrivateKey, &j.PGPPassphrase, &j.RemotePostAction, &j.RemoteArchiveDir, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -1479,9 +1554,9 @@ func (d *DB) SaveInboundPullJob(j *models.InboundPullJob) error {
 
 	if j.ID == 0 {
 		res, err := d.conn.Exec(`
-			INSERT INTO inbound_pull_jobs (name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, file_pattern, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		`, j.Name, j.CronExpr, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteDir, j.FilePattern, j.LocalDir, reqCtrl, j.ControlFileExtension, decryptEnabled, j.PGPPrivateKey, j.PGPPassphrase, j.RemotePostAction, j.RemoteArchiveDir, enabled)
+			INSERT INTO inbound_pull_jobs (name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`, j.Name, j.CronExpr, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteDir, j.FilePattern, j.LocalUserID, j.LocalDir, reqCtrl, j.ControlFileExtension, decryptEnabled, j.PGPPrivateKey, j.PGPPassphrase, j.RemotePostAction, j.RemoteArchiveDir, enabled)
 		if err != nil {
 			return err
 		}
@@ -1492,9 +1567,9 @@ func (d *DB) SaveInboundPullJob(j *models.InboundPullJob) error {
 
 	_, err := d.conn.Exec(`
 		UPDATE inbound_pull_jobs
-		SET name=?, cron_expr=?, protocol=?, remote_host=?, remote_port=?, remote_user=?, remote_password=?, remote_dir=?, file_pattern=?, local_dir=?, require_control_file=?, control_file_extension=?, pgp_decrypt_enabled=?, pgp_private_key=?, pgp_passphrase=?, remote_post_action=?, remote_archive_dir=?, enabled=?, updated_at=CURRENT_TIMESTAMP
+		SET name=?, cron_expr=?, protocol=?, remote_host=?, remote_port=?, remote_user=?, remote_password=?, remote_dir=?, file_pattern=?, local_user_id=?, local_dir=?, require_control_file=?, control_file_extension=?, pgp_decrypt_enabled=?, pgp_private_key=?, pgp_passphrase=?, remote_post_action=?, remote_archive_dir=?, enabled=?, updated_at=CURRENT_TIMESTAMP
 		WHERE id=?
-	`, j.Name, j.CronExpr, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteDir, j.FilePattern, j.LocalDir, reqCtrl, j.ControlFileExtension, decryptEnabled, j.PGPPrivateKey, j.PGPPassphrase, j.RemotePostAction, j.RemoteArchiveDir, enabled, j.ID)
+	`, j.Name, j.CronExpr, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteDir, j.FilePattern, j.LocalUserID, j.LocalDir, reqCtrl, j.ControlFileExtension, decryptEnabled, j.PGPPrivateKey, j.PGPPassphrase, j.RemotePostAction, j.RemoteArchiveDir, enabled, j.ID)
 	return err
 }
 
@@ -1525,7 +1600,7 @@ func (d *DB) ListAccountBridges() ([]models.AccountBridgeJob, error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
-	rows, err := d.conn.Query("SELECT id, name, source_user_id, target_user_id, file_pattern, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension, post_action, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM account_bridges")
+	rows, err := d.conn.Query("SELECT id, name, source_user_id, source_subfolder, target_user_id, target_subfolder, file_pattern, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension, post_action, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM account_bridges")
 	if err != nil {
 		return nil, err
 	}
@@ -1535,7 +1610,7 @@ func (d *DB) ListAccountBridges() ([]models.AccountBridgeJob, error) {
 	for rows.Next() {
 		var j models.AccountBridgeJob
 		var pgpEnabled, enabled int
-		if err := rows.Scan(&j.ID, &j.Name, &j.SourceUserID, &j.TargetUserID, &j.FilePattern, &pgpEnabled, &j.PGPRecipientPublicKey, &j.PGPSignerPrivateKey, &j.PGPSignerPassphrase, &j.PGPFileExtension, &j.PostAction, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
+		if err := rows.Scan(&j.ID, &j.Name, &j.SourceUserID, &j.SourceSubfolder, &j.TargetUserID, &j.TargetSubfolder, &j.FilePattern, &pgpEnabled, &j.PGPRecipientPublicKey, &j.PGPSignerPrivateKey, &j.PGPSignerPassphrase, &j.PGPFileExtension, &j.PostAction, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
 			return nil, err
 		}
 		j.PGPEnabled = pgpEnabled == 1
@@ -1552,7 +1627,7 @@ func (d *DB) GetAccountBridge(id int64) (*models.AccountBridgeJob, error) {
 
 	var j models.AccountBridgeJob
 	var pgpEnabled, enabled int
-	err := d.conn.QueryRow("SELECT id, name, source_user_id, target_user_id, file_pattern, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension, post_action, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM account_bridges WHERE id=?", id).Scan(&j.ID, &j.Name, &j.SourceUserID, &j.TargetUserID, &j.FilePattern, &pgpEnabled, &j.PGPRecipientPublicKey, &j.PGPSignerPrivateKey, &j.PGPSignerPassphrase, &j.PGPFileExtension, &j.PostAction, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt)
+	err := d.conn.QueryRow("SELECT id, name, source_user_id, source_subfolder, target_user_id, target_subfolder, file_pattern, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension, post_action, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM account_bridges WHERE id=?", id).Scan(&j.ID, &j.Name, &j.SourceUserID, &j.SourceSubfolder, &j.TargetUserID, &j.TargetSubfolder, &j.FilePattern, &pgpEnabled, &j.PGPRecipientPublicKey, &j.PGPSignerPrivateKey, &j.PGPSignerPassphrase, &j.PGPFileExtension, &j.PostAction, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -1566,7 +1641,7 @@ func (d *DB) GetAccountBridgesBySourceUser(sourceUserID int64) ([]models.Account
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
-	rows, err := d.conn.Query("SELECT id, name, source_user_id, target_user_id, file_pattern, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension, post_action, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM account_bridges WHERE source_user_id=? AND enabled=1", sourceUserID)
+	rows, err := d.conn.Query("SELECT id, name, source_user_id, source_subfolder, target_user_id, target_subfolder, file_pattern, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension, post_action, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM account_bridges WHERE source_user_id=? AND enabled=1", sourceUserID)
 	if err != nil {
 		return nil, err
 	}
@@ -1576,7 +1651,7 @@ func (d *DB) GetAccountBridgesBySourceUser(sourceUserID int64) ([]models.Account
 	for rows.Next() {
 		var j models.AccountBridgeJob
 		var pgpEnabled, enabled int
-		if err := rows.Scan(&j.ID, &j.Name, &j.SourceUserID, &j.TargetUserID, &j.FilePattern, &pgpEnabled, &j.PGPRecipientPublicKey, &j.PGPSignerPrivateKey, &j.PGPSignerPassphrase, &j.PGPFileExtension, &j.PostAction, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
+		if err := rows.Scan(&j.ID, &j.Name, &j.SourceUserID, &j.SourceSubfolder, &j.TargetUserID, &j.TargetSubfolder, &j.FilePattern, &pgpEnabled, &j.PGPRecipientPublicKey, &j.PGPSignerPrivateKey, &j.PGPSignerPassphrase, &j.PGPFileExtension, &j.PostAction, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
 			return nil, err
 		}
 		j.PGPEnabled = pgpEnabled == 1
@@ -1608,9 +1683,9 @@ func (d *DB) SaveAccountBridge(j *models.AccountBridgeJob) error {
 
 	if j.ID == 0 {
 		res, err := d.conn.Exec(`
-			INSERT INTO account_bridges (name, source_user_id, target_user_id, file_pattern, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension, post_action, enabled)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		`, j.Name, j.SourceUserID, j.TargetUserID, j.FilePattern, pgpEnabled, j.PGPRecipientPublicKey, j.PGPSignerPrivateKey, j.PGPSignerPassphrase, j.PGPFileExtension, j.PostAction, enabled)
+			INSERT INTO account_bridges (name, source_user_id, source_subfolder, target_user_id, target_subfolder, file_pattern, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension, post_action, enabled)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`, j.Name, j.SourceUserID, j.SourceSubfolder, j.TargetUserID, j.TargetSubfolder, j.FilePattern, pgpEnabled, j.PGPRecipientPublicKey, j.PGPSignerPrivateKey, j.PGPSignerPassphrase, j.PGPFileExtension, j.PostAction, enabled)
 		if err != nil {
 			return err
 		}
@@ -1621,9 +1696,9 @@ func (d *DB) SaveAccountBridge(j *models.AccountBridgeJob) error {
 
 	_, err := d.conn.Exec(`
 		UPDATE account_bridges
-		SET name=?, source_user_id=?, target_user_id=?, file_pattern=?, pgp_enabled=?, pgp_recipient_public_key=?, pgp_signer_private_key=?, pgp_signer_passphrase=?, pgp_file_extension=?, post_action=?, enabled=?, updated_at=CURRENT_TIMESTAMP
+		SET name=?, source_user_id=?, source_subfolder=?, target_user_id=?, target_subfolder=?, file_pattern=?, pgp_enabled=?, pgp_recipient_public_key=?, pgp_signer_private_key=?, pgp_signer_passphrase=?, pgp_file_extension=?, post_action=?, enabled=?, updated_at=CURRENT_TIMESTAMP
 		WHERE id=?
-	`, j.Name, j.SourceUserID, j.TargetUserID, j.FilePattern, pgpEnabled, j.PGPRecipientPublicKey, j.PGPSignerPrivateKey, j.PGPSignerPassphrase, j.PGPFileExtension, j.PostAction, enabled, j.ID)
+	`, j.Name, j.SourceUserID, j.SourceSubfolder, j.TargetUserID, j.TargetSubfolder, j.FilePattern, pgpEnabled, j.PGPRecipientPublicKey, j.PGPSignerPrivateKey, j.PGPSignerPassphrase, j.PGPFileExtension, j.PostAction, enabled, j.ID)
 	return err
 }
 

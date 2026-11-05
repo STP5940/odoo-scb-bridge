@@ -6,6 +6,9 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -83,6 +86,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/security/sftp/blocked", cors(s.requireLicense(s.handleSFTPBlockedIPs)))
 	mux.HandleFunc("/api/inbound", cors(s.requireLicense(s.handleInboundConfig)))
 	mux.HandleFunc("/api/users", cors(s.requireLicense(s.handleUsers)))
+	mux.HandleFunc("/api/users/folders", cors(s.requireLicense(s.handleUserFolders)))
 	mux.HandleFunc("/api/outbound/jobs", cors(s.requireLicense(s.handleOutboundJobs)))
 	mux.HandleFunc("/api/outbound/jobs/run", cors(s.requireLicense(s.handleOutboundJobRun)))
 	mux.HandleFunc("/api/outbound/jobs/", cors(s.requireLicense(s.handleOutboundJobLogs)))
@@ -743,6 +747,255 @@ func (s *Server) handleUsers(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		jsonResponse(w, http.StatusOK, map[string]string{"status": "deleted"})
+		return
+	}
+
+	http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+}
+
+type FolderNode struct {
+	Name        string        `json:"name"`
+	Path        string        `json:"path"`
+	HasChildren bool          `json:"has_children"`
+	Children    []*FolderNode `json:"children"`
+}
+
+type FolderDetailItem struct {
+	Name       string `json:"name"`
+	Path       string `json:"path"`
+	FileType   string `json:"file_type"`
+	ModifiedAt string `json:"modified_at"`
+}
+
+func cleanUserSubpath(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "." || raw == "/" {
+		return "/"
+	}
+	cleaned := filepath.ToSlash(filepath.Clean("/" + raw))
+	parts := strings.Split(cleaned, "/")
+	var safeParts []string
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p == "" || p == "." || p == ".." {
+			continue
+		}
+		safeParts = append(safeParts, p)
+	}
+	if len(safeParts) == 0 {
+		return "/"
+	}
+	return "/" + strings.Join(safeParts, "/")
+}
+
+func buildFolderTreeNode(diskPath, relPath, name string, depth int) *FolderNode {
+	node := &FolderNode{
+		Name:     name,
+		Path:     relPath,
+		Children: []*FolderNode{},
+	}
+	if depth > 4 {
+		return node
+	}
+	entries, err := os.ReadDir(diskPath)
+	if err != nil {
+		return node
+	}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			n := entry.Name()
+			if strings.HasPrefix(n, ".") {
+				continue
+			}
+			childRel := relPath
+			if childRel == "/" {
+				childRel = "/" + n
+			} else {
+				childRel = childRel + "/" + n
+			}
+			childNode := buildFolderTreeNode(filepath.Join(diskPath, n), childRel, n, depth+1)
+			node.Children = append(node.Children, childNode)
+		}
+	}
+	node.HasChildren = len(node.Children) > 0
+	return node
+}
+
+func (s *Server) handleUserFolders(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		idStr := r.URL.Query().Get("id")
+		if idStr == "" {
+			idStr = r.URL.Query().Get("user_id")
+		}
+		userID, err := strconv.ParseInt(idStr, 10, 64)
+		if err != nil || userID <= 0 {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid user id"})
+			return
+		}
+
+		user, err := s.db.GetUserByID(userID)
+		if err != nil || user == nil {
+			jsonResponse(w, http.StatusNotFound, map[string]string{"error": "user not found"})
+			return
+		}
+
+		inboundCfg, err := s.db.GetInboundConfig()
+		targetDir := "data/inbound"
+		if err == nil && inboundCfg != nil && strings.TrimSpace(inboundCfg.TargetDir) != "" {
+			targetDir = strings.TrimSpace(inboundCfg.TargetDir)
+		}
+
+		userPath := filepath.Join(targetDir, user.RootDir)
+		_ = os.MkdirAll(userPath, 0755)
+
+		subpath := cleanUserSubpath(r.URL.Query().Get("subpath"))
+		currentDiskPath := userPath
+		if subpath != "/" {
+			currentDiskPath = filepath.Join(userPath, filepath.FromSlash(strings.TrimPrefix(subpath, "/")))
+			_ = os.MkdirAll(currentDiskPath, 0755)
+		}
+
+		// Read top-level folders for backward compatibility
+		topEntries, _ := os.ReadDir(userPath)
+		var folders []string
+		for _, entry := range topEntries {
+			if entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
+				folders = append(folders, entry.Name())
+			}
+		}
+		sort.Strings(folders)
+
+		// Read items in current subpath
+		currentEntries, err := os.ReadDir(currentDiskPath)
+		var items []FolderDetailItem
+		if err == nil {
+			for _, entry := range currentEntries {
+				if entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
+					itemRel := subpath
+					if itemRel == "/" {
+						itemRel = "/" + entry.Name()
+					} else {
+						itemRel = itemRel + "/" + entry.Name()
+					}
+					info, _ := entry.Info()
+					modTime := ""
+					if info != nil {
+						modTime = info.ModTime().Format("2006-01-02 15:04:05")
+					}
+					items = append(items, FolderDetailItem{
+						Name:       entry.Name(),
+						Path:       itemRel,
+						FileType:   "File folder",
+						ModifiedAt: modTime,
+					})
+				}
+			}
+		}
+
+		tree := buildFolderTreeNode(userPath, "/", "/", 0)
+		absPath, _ := filepath.Abs(userPath)
+
+		jsonResponse(w, http.StatusOK, map[string]interface{}{
+			"user_id":         user.ID,
+			"username":        user.Username,
+			"root_dir":        user.RootDir,
+			"base_path":       absPath,
+			"current_subpath": subpath,
+			"folders":         folders,
+			"tree":            tree,
+			"items":           items,
+		})
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		var req struct {
+			UserID        int64  `json:"user_id"`
+			ParentSubpath string `json:"parent_subpath"`
+			FolderName    string `json:"folder_name"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UserID <= 0 {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
+			return
+		}
+		folderName := strings.TrimSpace(req.FolderName)
+		if folderName == "" || strings.Contains(folderName, "..") || strings.ContainsAny(folderName, `/\:*?"<>|`) {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid folder name"})
+			return
+		}
+
+		user, err := s.db.GetUserByID(req.UserID)
+		if err != nil || user == nil {
+			jsonResponse(w, http.StatusNotFound, map[string]string{"error": "user not found"})
+			return
+		}
+
+		inboundCfg, err := s.db.GetInboundConfig()
+		targetDir := "data/inbound"
+		if err == nil && inboundCfg != nil && strings.TrimSpace(inboundCfg.TargetDir) != "" {
+			targetDir = strings.TrimSpace(inboundCfg.TargetDir)
+		}
+
+		userPath := filepath.Join(targetDir, user.RootDir)
+		parentSubpath := cleanUserSubpath(req.ParentSubpath)
+		parentDiskPath := userPath
+		if parentSubpath != "/" {
+			parentDiskPath = filepath.Join(userPath, filepath.FromSlash(strings.TrimPrefix(parentSubpath, "/")))
+		}
+
+		newPath := filepath.Join(parentDiskPath, folderName)
+		if err := os.MkdirAll(newPath, 0755); err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": "failed to create folder: " + err.Error()})
+			return
+		}
+
+		topEntries, _ := os.ReadDir(userPath)
+		var folders []string
+		for _, entry := range topEntries {
+			if entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
+				folders = append(folders, entry.Name())
+			}
+		}
+		sort.Strings(folders)
+
+		// Read items in parentSubpath
+		currentEntries, _ := os.ReadDir(parentDiskPath)
+		var items []FolderDetailItem
+		for _, entry := range currentEntries {
+			if entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
+				itemRel := parentSubpath
+				if itemRel == "/" {
+					itemRel = "/" + entry.Name()
+				} else {
+					itemRel = itemRel + "/" + entry.Name()
+				}
+				info, _ := entry.Info()
+				modTime := ""
+				if info != nil {
+					modTime = info.ModTime().Format("2006-01-02 15:04:05")
+				}
+				items = append(items, FolderDetailItem{
+					Name:       entry.Name(),
+					Path:       itemRel,
+					FileType:   "File folder",
+					ModifiedAt: modTime,
+				})
+			}
+		}
+
+		tree := buildFolderTreeNode(userPath, "/", "/", 0)
+		absPath, _ := filepath.Abs(userPath)
+
+		jsonResponse(w, http.StatusOK, map[string]interface{}{
+			"user_id":         user.ID,
+			"username":        user.Username,
+			"created_folder":  folderName,
+			"parent_subpath":  parentSubpath,
+			"base_path":       absPath,
+			"folders":         folders,
+			"tree":            tree,
+			"items":           items,
+		})
 		return
 	}
 

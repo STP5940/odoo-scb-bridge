@@ -176,7 +176,11 @@ window.APP_LANGUAGE_PAIRS = [
     "Dashboard Overview"
   ],
   [
-    "เซิร์ฟเวอร์ SFTP ขาเข้า",
+    "จัดการบัญชี SFTP",
+    "SFTP Accounts"
+  ],
+  [
+    "จัดการบัญชี SFTP",
     "Inbound SFTP Host"
   ],
   [
@@ -890,6 +894,10 @@ window.APP_LANGUAGE_PAIRS = [
   [
     "บันทึกการตั้งค่าความปลอดภัย SFTP แล้ว",
     "SFTP security settings saved"
+  ],
+  [
+    "โหลดการตั้งค่าความปลอดภัย SFTP ไม่สำเร็จ",
+    "Could not load SFTP security settings"
   ],
   [
     "15 นาที",

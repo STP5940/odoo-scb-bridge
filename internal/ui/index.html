@@ -290,7 +290,7 @@
         <i class="fa-solid fa-bolt text-dark-950 text-[10px] font-black"></i>
       </div>
       <span class="font-semibold tracking-wide text-slate-200 text-[12px]">Odoo SCB Bridge</span>
-      <span class="text-[9px] font-mono font-medium text-slate-400 bg-dark-800/80 px-1.5 py-0.5 rounded border border-white/5">Studio v0.1.84</span>
+      <span class="text-[9px] font-mono font-medium text-slate-400 bg-dark-800/80 px-1.5 py-0.5 rounded border border-white/5">Studio v0.1.88</span>
     </div>
     <div class="titlebar-nodrag flex items-center space-x-1">
       <button onclick="window.electronAPI ? window.electronAPI.minimize() : null" title="ย่อหน้าต่าง" class="app-btn app-btn-quiet w-8 h-7 rounded flex items-center justify-center">
@@ -315,7 +315,7 @@
       <div>
         <div class="flex items-center space-x-2">
           <span class="font-bold text-sm tracking-tight text-white">Odoo SCB Bridge</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-brand-400 border border-emerald-500/20 font-mono">CORE v0.1.84</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-brand-400 border border-emerald-500/20 font-mono">CORE v0.1.88</span>
         </div>
         <p class="text-[11px] text-slate-400 font-normal">Automated Financial SFTP/FTPS Gateway & Microservice</p>
       </div>
@@ -478,7 +478,7 @@
             <button onclick="switchTab('inbound')" id="nav-inbound" class="sidebar-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-dark-800/60 transition group border border-transparent">
               <div class="flex items-center space-x-3">
                 <span class="w-7 h-7 rounded-lg bg-cyan-500/10 text-accent-cyan flex items-center justify-center group-hover:scale-105 transition"><i class="fa-solid fa-server text-xs"></i></span>
-                <span class="font-medium">Inbound SFTP Host</span>
+                <span class="font-medium">SFTP Accounts</span>
               </div>
               <i class="fa-solid fa-chevron-right text-[9px] text-slate-600"></i>
             </button>
@@ -530,7 +530,7 @@
           <i class="fa-brands fa-golang text-accent-cyan text-sm"></i>
           <span>Go Microservice</span>
         </div>
-        <span class="font-mono text-[10px] text-slate-400">v0.1.84</span>
+        <span class="font-mono text-[10px] text-slate-400">v0.1.88</span>
       </div>
     </aside>
 
@@ -865,16 +865,34 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">ผู้ใช้ปลายทางในเครื่อง (Local SFTP User)</label>
+                <select id="pull-job-local-user" onchange="onPullJobLocalUserChange(true)" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+                  <option value="manual">กำหนดโฟลเดอร์เอง (Manual Path)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">โฟลเดอร์ปลายทางในเครื่อง (Local Destination)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="text" id="pull-job-local-display" placeholder="/" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-accent-cyan cursor-pointer" readonly onclick="openPullFolderExplorer()">
+                  <input type="hidden" id="pull-job-local-dir" value="">
+                  <button type="button" id="pull-job-explore-btn" onclick="openPullFolderExplorer()" title="เปิดตัวจัดการโฟลเดอร์ (File Explorer)" class="app-btn app-btn-secondary px-3 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shrink-0 hover:border-accent-cyan/50">
+                    <i class="fa-solid fa-folder-tree text-accent-cyan"></i>
+                    <span class="text-[11px]">เลือกโฟลเดอร์...</span>
+                  </button>
+                  <button type="button" id="pull-job-browse-btn" onclick="browseFolderFor('pull-job-local-display')" title="เลือกโฟลเดอร์จากเครื่อง Windows" class="app-btn app-btn-secondary px-3 py-2.5 rounded-xl text-xs flex items-center gap-1 shrink-0 hidden">
+                    <i class="fa-solid fa-desktop text-slate-400"></i>
+                    <span class="text-[11px]">เลือก</span>
+                  </button>
+                </div>
+              </div>
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">รูปแบบไฟล์ (Pattern Matching)</label>
                 <input type="text" id="pull-job-pattern" value="*.*" placeholder="*.* หรือ *.gpg" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
               </div>
-              <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1.5">โฟลเดอร์ปลายทางในเครื่อง (Local Destination Directory)</label>
-                <input type="text" id="pull-job-local-dir" placeholder="C:/data/inbound" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
-              </div>
             </div>
+            <p id="pull-job-helper" class="text-[11px] text-slate-500 -mt-2">เส้นทางอ้างอิงจากรูทโฟลเดอร์ของผู้ใช้ (เช่น / หรือ /from_scb)</p>
 
             <!-- Inbound Pairing & PGP Decryption Settings -->
             <div class="rounded-xl border border-white/10 bg-dark-900/60 p-4 space-y-3">
@@ -997,21 +1015,76 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1.5">บัญชีต้นทาง (Source Account)</label>
-                <select id="bridge-source-user" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
-                  <option value="">-- เลือกบัญชีผู้ใช้ต้นทาง --</option>
-                </select>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Source Account Card -->
+              <div class="p-3.5 rounded-xl bg-dark-900/60 border border-white/5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-semibold text-slate-200">
+                    <i class="fa-solid fa-folder-open text-accent-blue mr-1"></i>บัญชีต้นทาง (Source Account)
+                  </label>
+                  <span class="text-[10px] text-slate-400">ตรวจจับไฟล์ที่อัปโหลดเข้ามา</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">เลือกผู้ใช้ (User)</label>
+                    <select id="bridge-source-user" onchange="onBridgeSourceUserChange()" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+                      <option value="">-- เลือกบัญชีผู้ใช้ต้นทาง --</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">โฟลเดอร์ตรวจจับ (Subfolder)</label>
+                    <div class="flex items-center gap-1.5">
+                      <input type="text" id="bridge-source-subfolder" placeholder="/" value="/" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-accent-blue cursor-pointer" readonly onclick="openBridgeFolderExplorer('source')">
+                      <button type="button" onclick="openBridgeFolderExplorer('source')" title="เปิดตัวจัดการโฟลเดอร์" class="app-btn app-btn-secondary px-2.5 py-2.5 rounded-xl text-xs flex items-center gap-1 shrink-0 hover:border-accent-blue/50">
+                        <i class="fa-solid fa-folder-tree text-accent-blue"></i>
+                        <span class="text-[11px]">เลือก</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="text-[11px] text-slate-400 flex items-center gap-1.5 pt-0.5 truncate font-mono">
+                  <span class="text-slate-500 shrink-0">ที่อยู่ตรวจจับ:</span>
+                  <span id="bridge-source-preview" class="text-accent-blue truncate font-semibold">/</span>
+                </div>
               </div>
-              <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1.5">บัญชีปลายทาง (Target Account)</label>
-                <select id="bridge-target-user" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
-                  <option value="">-- เลือกบัญชีผู้ใช้ปลายทาง --</option>
-                </select>
+
+              <!-- Target Account Card -->
+              <div class="p-3.5 rounded-xl bg-dark-900/60 border border-white/5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-semibold text-slate-200">
+                    <i class="fa-solid fa-folder-tree text-emerald-400 mr-1"></i>บัญชีปลายทาง (Target Account)
+                  </label>
+                  <span class="text-[10px] text-slate-400">ส่งต่อไฟล์ไปยังปลายทาง</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">เลือกผู้ใช้ (User)</label>
+                    <select id="bridge-target-user" onchange="onBridgeTargetUserChange()" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+                      <option value="">-- เลือกบัญชีผู้ใช้ปลายทาง --</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">โฟลเดอร์ปลายทาง (Subfolder)</label>
+                    <div class="flex items-center gap-1.5">
+                      <input type="text" id="bridge-target-subfolder" placeholder="/" value="/" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-emerald-400 cursor-pointer" readonly onclick="openBridgeFolderExplorer('target')">
+                      <button type="button" onclick="openBridgeFolderExplorer('target')" title="เปิดตัวจัดการโฟลเดอร์" class="app-btn app-btn-secondary px-2.5 py-2.5 rounded-xl text-xs flex items-center gap-1 shrink-0 hover:border-emerald-400/50">
+                        <i class="fa-solid fa-folder-tree text-emerald-400"></i>
+                        <span class="text-[11px]">เลือก</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="text-[11px] text-slate-400 flex items-center gap-1.5 pt-0.5 truncate font-mono">
+                  <span class="text-slate-500 shrink-0">ที่อยู่วางไฟล์:</span>
+                  <span id="bridge-target-preview" class="text-emerald-400 truncate font-semibold">/</span>
+                </div>
               </div>
+            </div>
+
+            <!-- Row 3: Post Action -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1.5">การจัดการไฟล์ต้นทาง (Post Action)</label>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">การจัดการไฟล์ต้นทางหลังส่งต่อสำเร็จ (Post Action)</label>
                 <select id="bridge-post-action" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
                   <option value="archive">ย้ายเข้า archive/ (แนะนำ)</option>
                   <option value="delete">ลบไฟล์ต้นทางทันที</option>
@@ -1201,19 +1274,30 @@
             <div>
               <label class="block text-xs font-medium text-slate-300 mb-1.5">ผู้ใช้ต้นทาง (Local SFTP User)</label>
               <select id="job-source-user" onchange="onOutboundSourceUserChange(true)" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
-                <option value="manual">กำหนดโฟลเดอร์เอง</option>
+                <option value="manual">กำหนดโฟลเดอร์เอง (Manual Path)</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-300 mb-1.5">โฟลเดอร์ต้นทางที่เก็บไฟล์ (Source Folder)</label>
-              <input type="text" id="job-source" placeholder="C:/data/outbound" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              <div class="flex items-center gap-1.5">
+                <input type="text" id="job-source-display" placeholder="/" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-accent-cyan cursor-pointer" readonly onclick="openOutboundFolderExplorer()">
+                <input type="hidden" id="job-source" value="">
+                <button type="button" id="job-source-explore-btn" onclick="openOutboundFolderExplorer()" title="เปิดตัวจัดการโฟลเดอร์ (File Explorer)" class="app-btn app-btn-secondary px-3 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shrink-0 hover:border-accent-cyan/50">
+                  <i class="fa-solid fa-folder-tree text-accent-cyan"></i>
+                  <span class="text-[11px]">เลือกโฟลเดอร์...</span>
+                </button>
+                <button type="button" id="job-source-browse-btn" onclick="browseFolderFor('job-source-display')" title="เลือกโฟลเดอร์จากเครื่อง Windows" class="app-btn app-btn-secondary px-3 py-2.5 rounded-xl text-xs flex items-center gap-1 shrink-0 hidden">
+                  <i class="fa-solid fa-desktop text-slate-400"></i>
+                  <span class="text-[11px]">เลือก</span>
+                </button>
+              </div>
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-300 mb-1.5">รูปแบบไฟล์ (Pattern Matching)</label>
               <input type="text" id="job-pattern" value="*.*" placeholder="*.* หรือ *.txt" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
             </div>
           </div>
-          <p class="text-[11px] text-slate-500 -mt-2">เลือกผู้ใช้เพื่อส่งไฟล์จากโฟลเดอร์ส่วนตัวของผู้ใช้นั้น หรือเลือกกำหนดโฟลเดอร์เอง · บัญชีปลายทาง (Remote Username) ตั้งค่าแยกต่างหาก</p>
+          <p id="job-source-helper" class="text-[11px] text-slate-500 -mt-2">เส้นทางอ้างอิงจากรูทโฟลเดอร์ของผู้ใช้ (เช่น / หรือ /to_scb) · บัญชีปลายทาง (Remote Username) ตั้งค่าแยกต่างหาก</p>
           <!-- Control File Pairing Section -->
           <div class="rounded-xl border border-white/10 bg-dark-900/60 p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -1674,10 +1758,16 @@
               <h2 class="text-xl font-bold text-white tracking-tight">จัดการความปลอดภัย SFTP</h2>
               <p class="text-xs text-slate-400 mt-0.5">ตั้งค่าการเข้าถึงและจัดการกฎ IP</p>
             </div>
-            <button type="button" onclick="showSettingsHome()" class="app-btn app-btn-secondary shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs">
-              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-              <span>กลับไปหน้าตั้งค่า</span>
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="loadSFTPSecurity(true)" title="รีเฟรชข้อมูล" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs">
+                <i class="fa-solid fa-rotate-right"></i>
+                <span>รีเฟรช</span>
+              </button>
+              <button type="button" onclick="showSettingsHome()" class="app-btn app-btn-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                <span>กลับไปหน้าตั้งค่า</span>
+              </button>
+            </div>
           </div>
 
           <div class="glass-card rounded-2xl p-6 space-y-6">
@@ -1754,10 +1844,170 @@
   </div>
 
   <!-- ================= NOTIFICATION TOAST ================= -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+  <div id="toast" class="fixed bottom-5 right-5 z-[9999] transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none" style="z-index: 9999;">
     <div id="toast-box" class="px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-xs font-medium border bg-dark-900 border-white/10 text-white">
       <i id="toast-icon" class="fa-solid fa-circle-check text-brand-400 text-sm"></i>
       <span id="toast-msg">ข้อความแจ้งเตือน</span>
+    </div>
+  </div>
+
+  <!-- ================= FOLDER EXPLORER MODAL (FILEZILLA STYLE) ================= -->
+  <div id="folder-explorer-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div class="w-full max-w-4xl bg-dark-900 border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-dark-800/80">
+        <div class="flex items-center gap-3">
+          <div class="h-9 w-9 rounded-xl bg-accent-cyan/10 border border-accent-cyan/20 flex items-center justify-center text-accent-cyan shadow-inner shrink-0">
+            <i class="fa-solid fa-folder-tree text-base"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span>ตัวจัดการโฟลเดอร์ (Folder Explorer)</span>
+              <span id="fe-user-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-brand-500/10 border border-brand-500/20 text-brand-400">user: -</span>
+            </h3>
+            <p class="text-[11px] text-slate-400">สำรวจและเลือกโฟลเดอร์สำหรับงานถ่ายโอนข้อมูล (FileZilla Tree View)</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeFolderExplorerModal()" class="h-8 w-8 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Toolbar / Address Bar -->
+      <div class="px-5 py-2.5 bg-dark-800/40 border-b border-white/5 flex items-center gap-2">
+        <button type="button" id="fe-up-btn" onclick="feNavigateUp()" title="ขึ้นไปหนึ่งระดับ (Up one directory)" class="h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-xs flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <i class="fa-solid fa-arrow-up text-xs"></i>
+          <span class="text-[11px]">ขึ้น</span>
+        </button>
+        
+        <!-- Address Bar -->
+        <div class="flex-1 flex items-center bg-dark-950/80 border border-white/10 rounded-lg px-2.5 py-1 text-xs font-mono text-slate-200 overflow-hidden">
+          <span class="text-slate-500 select-none mr-1.5"><i class="fa-solid fa-folder-open text-accent-cyan"></i></span>
+          <span id="fe-address-path" class="text-accent-cyan flex-1 truncate font-semibold">/</span>
+        </div>
+
+        <button type="button" onclick="fePromptNewFolder()" title="สร้างโฟลเดอร์ใหม่ในตำแหน่งนี้" class="h-8 px-3 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-1.5 transition-colors font-medium">
+          <i class="fa-solid fa-folder-plus text-xs"></i>
+          <span class="text-[11px]">สร้างโฟลเดอร์</span>
+        </button>
+
+        <button type="button" onclick="feRefresh()" title="รีเฟรชรายการ" class="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-rotate-right text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Inline New Folder Bar -->
+      <div id="fe-new-folder-bar" class="px-5 py-2.5 bg-brand-950/40 border-b border-brand-500/20 flex items-center gap-2 hidden">
+        <span class="text-xs text-brand-300 shrink-0 font-medium"><i class="fa-solid fa-folder-plus mr-1"></i>สร้างใน <code id="fe-new-folder-parent" class="text-white">/</code> :</span>
+        <input type="text" id="fe-new-folder-name" placeholder="ชื่อโฟลเดอร์ (เช่น to_scb หรือ batch1)" class="flex-1 glass-input rounded-lg px-2.5 py-1.5 text-xs text-white font-mono" onkeydown="if(event.key==='Enter')feSubmitNewFolder()">
+        <button type="button" onclick="feSubmitNewFolder()" class="app-btn app-btn-primary px-3 py-1.5 rounded-lg text-xs font-medium">สร้าง</button>
+        <button type="button" onclick="feCancelNewFolder()" class="app-btn app-btn-secondary px-2.5 py-1.5 rounded-lg text-xs">ยกเลิก</button>
+      </div>
+
+      <!-- Main Dual Pane (Split View - FileZilla Style) -->
+      <div class="grid grid-cols-1 md:grid-cols-12 flex-1 min-h-[350px] max-h-[460px] overflow-hidden divide-y md:divide-y-0 md:divide-x divide-white/5 bg-dark-950/40">
+        
+        <!-- Left Pane: Tree View (FileZilla Directory Tree) -->
+        <div class="md:col-span-5 flex flex-col h-full overflow-hidden border-r border-white/5">
+          <div class="px-3.5 py-2 bg-dark-900/60 border-b border-white/5 text-[11px] font-medium text-slate-400 flex items-center justify-between">
+            <span><i class="fa-solid fa-sitemap mr-1.5 text-accent-cyan"></i>โครงสร้างไดเรกทอรี (Directory Tree)</span>
+            <span class="text-[10px] text-slate-500">คลิกเพื่อเลือก</span>
+          </div>
+          <div id="fe-tree-container" class="flex-1 overflow-y-auto p-2 space-y-0.5 text-xs font-mono select-none">
+            <!-- Dynamically populated tree -->
+          </div>
+        </div>
+
+        <!-- Right Pane: Contents List (FileZilla Folder Items Table) -->
+        <div class="md:col-span-7 flex flex-col h-full overflow-hidden">
+          <div class="px-3.5 py-2 bg-dark-900/60 border-b border-white/5 text-[11px] font-medium text-slate-400 flex items-center justify-between">
+            <span><i class="fa-solid fa-folder-open mr-1.5 text-emerald-400"></i>โฟลเดอร์ในตำแหน่งนี้ (<span id="fe-item-count">0 รายการ</span>)</span>
+            <span class="text-[10px] text-slate-500">ดับเบิลคลิกเพื่อเข้า</span>
+          </div>
+          <div class="flex-1 overflow-y-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="sticky top-0 bg-dark-900/95 text-slate-400 border-b border-white/5 text-[11px]">
+                <tr>
+                  <th class="py-2 px-3 font-medium">ชื่อโฟลเดอร์</th>
+                  <th class="py-2 px-3 font-medium w-28">ประเภท</th>
+                  <th class="py-2 px-3 font-medium w-36">แก้ไขล่าสุด</th>
+                </tr>
+              </thead>
+              <tbody id="fe-items-tbody" class="divide-y divide-white/5">
+                <!-- Dynamically populated folder rows -->
+              </tbody>
+            </table>
+            <div id="fe-empty-state" class="p-8 text-center text-slate-500 text-xs hidden">
+              <i class="fa-regular fa-folder-open text-2xl mb-2 opacity-50 block"></i>
+              ไม่มีโฟลเดอร์ย่อยในตำแหน่งนี้
+              <div class="mt-2">
+                <button type="button" onclick="fePromptNewFolder()" class="text-accent-cyan hover:underline text-[11px]">
+                  + กดสร้างโฟลเดอร์ใหม่ที่นี่
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="flex items-center justify-between px-6 py-3.5 border-t border-white/10 bg-dark-800/80">
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">โฟลเดอร์ที่เลือก:</span>
+          <span id="fe-selected-badge" class="text-xs font-mono px-2.5 py-1 rounded-md bg-accent-cyan/10 border border-accent-cyan/30 text-accent-cyan font-semibold">/</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeFolderExplorerModal()" class="app-btn app-btn-secondary px-4 py-2 rounded-xl text-xs">
+            ยกเลิก
+          </button>
+          <button type="button" onclick="feConfirmSelection()" class="app-btn app-btn-primary px-5 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-brand-500/20">
+            <i class="fa-solid fa-check"></i>
+            <span>เลือกโฟลเดอร์นี้</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal: Create New Subfolder for User -->
+  <div id="new-subfolder-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass-card rounded-2xl p-6 shadow-2xl border border-white/10 flex flex-col space-y-4">
+      <div class="flex items-center justify-between border-b border-dark-800 pb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-accent-cyan flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-folder-plus"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white tracking-tight">สร้างโฟลเดอร์ใหม่บนเซิร์ฟเวอร์</h3>
+            <p id="new-subfolder-user-desc" class="text-[11px] text-slate-400">สร้างโฟลเดอร์ย่อยในบัญชีผู้ใช้งาน</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeNewSubfolderModal()" class="text-slate-400 hover:text-white transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อโฟลเดอร์ (Folder Name) <span class="text-rose-400">*</span></label>
+          <input type="text" id="new-subfolder-name" placeholder="เช่น to_scb, from_scb, reports" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+          <p class="text-[11px] text-slate-500 mt-1">ใช้ตัวอักษรภาษาอังกฤษ ตัวเลข ขีดกลาง หรือขีดล่าง (สร้างลงโฟลเดอร์ผู้ใช้บนดิสก์โดยตรง)</p>
+        </div>
+        <p id="new-subfolder-error" class="text-xs text-rose-400 min-h-4"></p>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end gap-2 border-t border-dark-800">
+        <button type="button" onclick="closeNewSubfolderModal()" class="app-btn app-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white">
+          ยกเลิก
+        </button>
+        <button type="button" id="btn-confirm-create-folder" onclick="confirmCreateNewSubfolder()" class="app-btn app-btn-primary px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-brand-500/20">
+          <i class="fa-solid fa-folder-plus"></i>
+          <span>สร้างโฟลเดอร์</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1852,6 +2102,57 @@
       <div class="flex gap-2">
         <button id="btn-submit-pgp-pin" onclick="submitPGPPinVerification()" class="app-btn app-btn-primary flex-1 px-4 py-3 rounded-xl font-bold text-sm">ปลดล็อก</button>
         <button type="button" onclick="closePGPPinModal()" class="app-btn app-btn-secondary px-4 py-3 rounded-xl font-semibold text-sm">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Initial Seed -->
+  <div id="confirm-seed-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass-card rounded-2xl p-6 shadow-2xl border border-amber-500/30 flex flex-col space-y-4">
+      <div class="flex items-center gap-3.5 border-b border-dark-800 pb-4">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center text-xl shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-white tracking-tight" id="confirm-seed-title">ยืนยันการสร้างชุดข้อมูลเริ่มต้น</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Initial Data Seeding Confirmation</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+        <p class="font-medium text-slate-200">
+          คุณต้องการสร้างชุดข้อมูลเริ่มต้นระบบ (DEV & PROD) และสุ่มรหัสผ่านผู้ใช้งานใหม่ทั้งหมดหรือไม่?
+        </p>
+
+        <div class="p-3.5 rounded-xl bg-dark-900/80 border border-white/5 space-y-2">
+          <div class="flex items-center gap-2 text-slate-300">
+            <i class="fa-solid fa-users text-accent-cyan text-xs"></i>
+            <span>สร้างบัญชีผู้ใช้ SFTP สำหรับ Odoo DEV & PROD</span>
+          </div>
+          <div class="flex items-center gap-2 text-slate-300">
+            <i class="fa-solid fa-key text-emerald-400 text-xs"></i>
+            <span>สุ่มรหัสผ่านใหม่แบบเข้ารหัสความปลอดภัยสูง</span>
+          </div>
+          <div class="flex items-center gap-2 text-slate-300">
+            <i class="fa-solid fa-clock text-accent-purple text-xs"></i>
+            <span>ตั้งค่ารอบงานส่งออก, ดึงเข้า และ Relay Bridge อัตโนมัติ</span>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300 flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation shrink-0"></i>
+          <span>การดำเนินการนี้จะล้างข้อมูลเดิมและตั้งค่าเริ่มต้นใหม่ทั้งหมด</span>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeSeedConfirmModal()" class="app-btn app-btn-secondary px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white">
+          ยกเลิก
+        </button>
+        <button type="button" onclick="proceedSeedDatabase()" class="app-btn app-btn-primary px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-brand-500/20">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>ยืนยันสร้างข้อมูล</span>
+        </button>
       </div>
     </div>
   </div>
@@ -2499,13 +2800,23 @@
         pinSuccessCallback = () => executeSeedDatabase();
         openPGPPinModal();
       } else {
-        const msg = currentLanguage === 'en'
-          ? 'Are you sure you want to initialize and seed database with default accounts and workflows? All current configuration will be replaced.'
-          : 'คุณต้องการสร้างชุดข้อมูลเริ่มต้นระบบ (DEV & PROD) และสุ่มรหัสผ่านผู้ใช้งานใหม่ทั้งหมดหรือไม่? การดำเนินการนี้จะล้างข้อมูลเดิมและตั้งค่าเริ่มต้นใหม่';
-        if (confirm(msg)) {
-          executeSeedDatabase();
-        }
+        openSeedConfirmModal();
       }
+    }
+
+    function openSeedConfirmModal() {
+      const modal = document.getElementById('confirm-seed-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeSeedConfirmModal() {
+      const modal = document.getElementById('confirm-seed-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function proceedSeedDatabase() {
+      closeSeedConfirmModal();
+      executeSeedDatabase();
     }
 
     async function executeSeedDatabase() {
@@ -2823,11 +3134,13 @@
     languageObserver.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
 
     // Toast Notification Utility
+    let toastTimeout = null;
     function showToast(msg, type = 'success') {
       const toast = document.getElementById('toast');
       const box = document.getElementById('toast-box');
       const icon = document.getElementById('toast-icon');
       const text = document.getElementById('toast-msg');
+      if (!toast || !box || !icon || !text) return;
 
       text.innerText = translateValue(msg);
       if (type === 'success') {
@@ -2841,11 +3154,13 @@
         box.className = 'px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-xs font-medium border bg-dark-900 border-cyan-500/30 text-white';
       }
 
+      if (toastTimeout) clearTimeout(toastTimeout);
       toast.classList.remove('translate-y-20', 'opacity-0');
       toast.classList.add('translate-y-0', 'opacity-100');
-      setTimeout(() => {
+      toastTimeout = setTimeout(() => {
         toast.classList.add('translate-y-20', 'opacity-0');
         toast.classList.remove('translate-y-0', 'opacity-100');
+        toastTimeout = null;
       }, 3000);
     }
 
@@ -2970,9 +3285,9 @@
           const response = await fetch(`${API_BASE}/status`);
           if (!response.ok) throw new Error('Status API unavailable');
           const bridge = await response.json();
-          isRunning = bridge.activated === true && bridge.running === true && data.running === true;
+          isRunning = bridge.activated === true && (bridge.running === true || bridge.status === "RUNNING");
           updateActivationUI(bridge.activated === true);
-          await loadSftpListenerStatus(data.running);
+          await loadSftpListenerStatus(data.running || isRunning);
           await window.electronAPI?.flushPinAuditLogs?.();
           return;
         }
@@ -3075,8 +3390,9 @@
 
     async function loadOutboundSourceOptions() {
       const select = document.getElementById('job-source-user');
-      if (!select) return;
-      const previousSelection = select.value || 'manual';
+      const pullSelect = document.getElementById('pull-job-local-user');
+      const previousSelection = select ? (select.value || 'manual') : 'manual';
+      const prevPullSelection = pullSelect ? (pullSelect.value || 'manual') : 'manual';
       try {
         const [usersResponse, inboundResponse] = await Promise.all([
           fetch(`${API_BASE}/users`),
@@ -3086,16 +3402,227 @@
         cachedUsers = await usersResponse.json() || [];
         const inbound = await inboundResponse.json();
         outboundTargetDir = inbound.target_dir || '';
-        select.innerHTML = `<option value="manual">${currentLanguage === 'en' ? 'Choose folder manually' : 'กำหนดโฟลเดอร์เอง'}</option>` +
-          cachedUsers.map(user => `<option value="${Number(user.id)}">${escapeHTML(user.username)}${user.enabled ? '' : (currentLanguage === 'en' ? ' (inactive)' : ' (ปิดใช้งาน)')}</option>`).join('');
-        if ([...select.options].some(option => option.value === previousSelection)) select.value = previousSelection;
-        onOutboundSourceUserChange();
+        const userOptionsHtml = cachedUsers.map(user => `<option value="${Number(user.id)}">${escapeHTML(user.username)}${user.enabled ? '' : (currentLanguage === 'en' ? ' (inactive)' : ' (ปิดใช้งาน)')}</option>`).join('');
+
+        if (select) {
+          select.innerHTML = `<option value="manual">${currentLanguage === 'en' ? 'Choose folder manually' : 'กำหนดโฟลเดอร์เอง'}</option>` + userOptionsHtml;
+          if ([...select.options].some(option => option.value === previousSelection)) select.value = previousSelection;
+          onOutboundSourceUserChange();
+        }
+
+        if (pullSelect) {
+          pullSelect.innerHTML = `<option value="manual">${currentLanguage === 'en' ? 'Choose folder manually' : 'กำหนดโฟลเดอร์เอง'}</option>` + userOptionsHtml;
+          if ([...pullSelect.options].some(option => option.value === prevPullSelection)) pullSelect.value = prevPullSelection;
+          onPullJobLocalUserChange();
+        }
+
+        populateBridgeUserDropdowns();
       } catch (e) {}
     }
 
     function outboundUserSourcePath(user) {
       if (!outboundTargetDir || !user?.root_dir) return '';
       return joinLocalPath(outboundTargetDir, user.root_dir);
+    }
+
+    const userFoldersCache = new Map();
+
+    async function fetchUserFolders(userId, force = false) {
+      const id = Number(userId);
+      if (!id || id <= 0) return { folders: [], base_path: '' };
+      if (!force && userFoldersCache.has(id)) {
+        return userFoldersCache.get(id);
+      }
+      try {
+        const res = await fetch(`${API_BASE}/users/folders?id=${id}`);
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          const data = await res.json();
+          userFoldersCache.set(id, data);
+          return data;
+        }
+      } catch (_) {}
+      return { folders: [], base_path: '' };
+    }
+
+    async function populateUserSubfolderDropdown(selectElId, userId, desiredValue) {
+      const select = document.getElementById(selectElId);
+      if (!select) return;
+      const id = Number(userId);
+      if (!id || id <= 0 || userId === 'manual') {
+        select.innerHTML = '<option value="root">/ (รูทโฟลเดอร์ / Root)</option>';
+        select.disabled = true;
+        return;
+      }
+      select.disabled = false;
+      const prevVal = desiredValue !== undefined ? desiredValue : select.value;
+      const data = await fetchUserFolders(id);
+      const folders = data.folders || [];
+      const options = ['<option value="root">/ (รูทโฟลเดอร์ / Root)</option>'];
+      for (const f of folders) {
+        options.push(`<option value="${escapeHTML(f)}">📁 ${escapeHTML(f)}</option>`);
+      }
+      if (prevVal && prevVal !== 'root' && prevVal !== '__new__' && !folders.includes(prevVal)) {
+        options.splice(1, 0, `<option value="${escapeHTML(prevVal)}">📁 ${escapeHTML(prevVal)}</option>`);
+      }
+      options.push('<option value="__new__">+ สร้างโฟลเดอร์ใหม่ (New folder)...</option>');
+      select.innerHTML = options.join('');
+
+      if (prevVal && (prevVal === 'root' || folders.includes(prevVal) || options.some(o => o.includes(`value="${prevVal}"`)))) {
+        select.value = prevVal;
+      } else {
+        select.value = 'root';
+      }
+    }
+
+    let activeNewSubfolderTarget = null; // { userId, selectId, onCreated }
+
+    function openNewSubfolderModal(userId, selectId, onCreated) {
+      const id = Number(userId);
+      if (!id || id <= 0) return;
+      const user = (cachedUsers || []).find(u => Number(u.id) === id);
+      const username = user ? user.username : `#${id}`;
+      activeNewSubfolderTarget = { userId: id, selectId, onCreated };
+      const desc = document.getElementById('new-subfolder-user-desc');
+      if (desc) desc.innerText = `สร้างโฟลเดอร์ย่อยในบัญชี: ${username}`;
+      const nameInput = document.getElementById('new-subfolder-name');
+      if (nameInput) nameInput.value = '';
+      const err = document.getElementById('new-subfolder-error');
+      if (err) err.innerText = '';
+      const modal = document.getElementById('new-subfolder-modal');
+      if (modal) modal.classList.remove('hidden');
+      if (nameInput) setTimeout(() => nameInput.focus(), 100);
+    }
+
+    function closeNewSubfolderModal() {
+      const modal = document.getElementById('new-subfolder-modal');
+      if (modal) modal.classList.add('hidden');
+      if (activeNewSubfolderTarget) {
+        const select = document.getElementById(activeNewSubfolderTarget.selectId);
+        if (select && select.value === '__new__') {
+          select.value = 'root';
+          if (typeof activeNewSubfolderTarget.onCreated === 'function') {
+            activeNewSubfolderTarget.onCreated('root');
+          }
+        }
+      }
+      activeNewSubfolderTarget = null;
+    }
+
+    async function confirmCreateNewSubfolder() {
+      if (!activeNewSubfolderTarget) return;
+      const nameInput = document.getElementById('new-subfolder-name');
+      const err = document.getElementById('new-subfolder-error');
+      const folderName = nameInput ? nameInput.value.trim() : '';
+      if (!folderName) {
+        if (err) err.innerText = 'กรุณาระบุชื่อโฟลเดอร์';
+        return;
+      }
+      if (folderName.includes('..') || /[\\/:*?"<>|]/.test(folderName)) {
+        if (err) err.innerText = 'ชื่อโฟลเดอร์ไม่ถูกต้อง (ห้ามมีอักขระพิเศษหรือ ..)';
+        return;
+      }
+      const btn = document.getElementById('btn-confirm-create-folder');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/users/folders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: activeNewSubfolderTarget.userId,
+            folder_name: folderName
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (err) err.innerText = data.error || 'สร้างโฟลเดอร์ไม่สำเร็จ';
+          return;
+        }
+        userFoldersCache.delete(activeNewSubfolderTarget.userId);
+        const target = activeNewSubfolderTarget;
+        activeNewSubfolderTarget = null;
+        const modal = document.getElementById('new-subfolder-modal');
+        if (modal) modal.classList.add('hidden');
+        await populateUserSubfolderDropdown(target.selectId, target.userId, folderName);
+        if (typeof target.onCreated === 'function') {
+          target.onCreated(folderName);
+        }
+        showToast(`สร้างโฟลเดอร์ "${folderName}" บนเซิร์ฟเวอร์เรียบร้อยแล้ว`, 'success');
+      } catch (e) {
+        if (err) err.innerText = e.message || 'เกิดข้อผิดพลาด';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function browseFolderFor(targetInputId) {
+      const input = document.getElementById(targetInputId);
+      if (!input) return;
+      if (window.electronAPI && typeof window.electronAPI.selectFolder === 'function') {
+        try {
+          const res = await window.electronAPI.selectFolder(input.value || '');
+          if (res && !res.canceled && res.folderPath) {
+            input.value = res.folderPath;
+            showToast('เลือกโฟลเดอร์เรียบร้อยแล้ว: ' + res.folderPath, 'success');
+          }
+        } catch (err) {
+          showToast(err.message || 'ไม่สามารถเปิดหน้าต่างเลือกโฟลเดอร์ได้', 'error');
+        }
+      } else {
+        showToast('สามารถพิมพ์หรือวาง Path โฟลเดอร์ที่ต้องการลงในช่องได้โดยตรง', 'info');
+      }
+    }
+
+    function extractRelativeSubpath(userBasePath, currentPath) {
+      if (!currentPath) return '/';
+      if (!userBasePath) {
+        if (currentPath.startsWith('/')) return currentPath;
+        return '/' + currentPath.replace(/^[/\\]+/, '');
+      }
+      const normBase = userBasePath.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+      const normCur = currentPath.replace(/\\/g, '/').replace(/\/+$/, '');
+      const normCurLower = normCur.toLowerCase();
+      if (normCurLower === normBase) return '/';
+      if (normCurLower.startsWith(normBase + '/')) {
+        const sub = normCur.substring(normBase.length);
+        return sub.startsWith('/') ? sub : '/' + sub;
+      }
+      if (normCur.startsWith('/')) return normCur;
+      return '/' + normCur.replace(/^[/\\]+/, '');
+    }
+
+    function formatJobSourceDisplay(job) {
+      if (!job) return '';
+      if (Number(job.source_user_id) > 0) {
+        const user = (cachedUsers || []).find(u => Number(u.id) === Number(job.source_user_id));
+        if (user) {
+          const base = outboundUserSourcePath(user);
+          const rel = extractRelativeSubpath(base, job.source_dir);
+          return `${user.username}: ${rel}`;
+        }
+      }
+      return job.source_dir || '';
+    }
+
+    function formatPullJobDestDisplay(job) {
+      if (!job) return '';
+      if (Number(job.local_user_id) > 0) {
+        const user = (cachedUsers || []).find(u => Number(u.id) === Number(job.local_user_id));
+        if (user) {
+          const base = outboundUserSourcePath(user);
+          const rel = extractRelativeSubpath(base, job.local_dir);
+          return `${user.username}: ${rel}`;
+        }
+      }
+      return job.local_dir || '';
+    }
+
+    function getUserSubfolderPath(user, subfolder) {
+      if (!outboundTargetDir || !user?.root_dir) return '';
+      const userBasePath = joinLocalPath(outboundTargetDir, user.root_dir);
+      if (!subfolder || subfolder === '/' || subfolder === 'root') return userBasePath;
+      const rel = subfolder.replace(/^[/\\]+/, '');
+      return rel ? joinLocalPath(userBasePath, rel) : userBasePath;
     }
 
     function joinLocalPath(basePath, relativePath) {
@@ -3105,21 +3632,443 @@
       return base && relative ? `${base}${separator}${relative}` : base || relative;
     }
 
-    function onOutboundSourceUserChange(clearManualPath = false) {
+    // ========================================================
+    // FileZilla-style Folder Explorer Modal Logic
+    // ========================================================
+    let feState = {
+      userId: null,
+      username: '',
+      userBasePath: '',
+      currentSubpath: '/',
+      selectedPath: '/',
+      treeData: null,
+      items: [],
+      expandedPaths: new Set(['/']),
+      onConfirm: null
+    };
+
+    async function fetchUserFolderExplorerData(userId, subpath = '/') {
+      const id = Number(userId);
+      if (!id || id <= 0) return null;
+      try {
+        const cleanSub = subpath && subpath.startsWith('/') ? subpath : '/' + (subpath || '');
+        const res = await fetch(`${API_BASE}/users/folders?id=${id}&subpath=${encodeURIComponent(cleanSub)}`);
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          return await res.json();
+        }
+      } catch (err) {
+        console.error('fetchUserFolderExplorerData error:', err);
+      }
+      return null;
+    }
+
+    async function openFolderExplorerModal(userId, initialSubpath = '/', onConfirm) {
+      const id = Number(userId);
+      if (!id || id <= 0) {
+        showToast('กรุณาเลือกบัญชีผู้ใช้ก่อนเปิดตัวจัดการโฟลเดอร์', 'warning');
+        return;
+      }
+      const user = (cachedUsers || []).find(u => Number(u.id) === id);
+      const username = user ? user.username : `#${id}`;
+
+      feState.userId = id;
+      feState.username = username;
+      feState.onConfirm = onConfirm;
+      let initSub = initialSubpath && initialSubpath !== '' && initialSubpath !== 'root' ? initialSubpath : '/';
+      if (!initSub.startsWith('/')) initSub = '/' + initSub;
+      feState.selectedPath = initSub;
+      feState.currentSubpath = initSub;
+      feState.expandedPaths = new Set(['/']);
+
+      if (feState.selectedPath !== '/') {
+        const parts = feState.selectedPath.split('/').filter(Boolean);
+        let accumulated = '';
+        for (const p of parts) {
+          accumulated += '/' + p;
+          feState.expandedPaths.add(accumulated);
+        }
+      }
+
+      const modal = document.getElementById('folder-explorer-modal');
+      const badge = document.getElementById('fe-user-badge');
+      if (badge) badge.innerText = `user: ${username}`;
+      if (modal) modal.classList.remove('hidden');
+
+      feCancelNewFolder();
+      await feLoadDirectory(feState.currentSubpath);
+    }
+
+    function closeFolderExplorerModal() {
+      const modal = document.getElementById('folder-explorer-modal');
+      if (modal) modal.classList.add('hidden');
+      feCancelNewFolder();
+    }
+
+    async function feLoadDirectory(subpath) {
+      const cleanSub = subpath && subpath.startsWith('/') ? subpath : '/' + (subpath || '');
+      feState.currentSubpath = cleanSub;
+      
+      const data = await fetchUserFolderExplorerData(feState.userId, cleanSub);
+      if (data) {
+        feState.userBasePath = data.base_path || '';
+        feState.treeData = data.tree || { name: '/', path: '/', has_children: false, children: [] };
+        feState.items = data.items || [];
+      } else {
+        feState.items = [];
+      }
+
+      feUpdateAddressBar();
+      feRenderTree();
+      feRenderItemsTable();
+      feUpdateSelectionBadge();
+    }
+
+    function feUpdateAddressBar() {
+      const addr = document.getElementById('fe-address-path');
+      if (addr) addr.innerText = feState.currentSubpath || '/';
+      const upBtn = document.getElementById('fe-up-btn');
+      if (upBtn) upBtn.disabled = feState.currentSubpath === '/';
+    }
+
+    function feUpdateSelectionBadge() {
+      const badge = document.getElementById('fe-selected-badge');
+      if (badge) badge.innerText = feState.selectedPath || '/';
+    }
+
+    function feRenderTree() {
+      const container = document.getElementById('fe-tree-container');
+      if (!container || !feState.treeData) return;
+      container.innerHTML = feBuildTreeNodeHTML(feState.treeData, 0);
+    }
+
+    function feBuildTreeNodeHTML(node, level) {
+      if (!node) return '';
+      const isRoot = node.path === '/';
+      const nodeName = isRoot ? `/${feState.username ? ' (' + feState.username + ')' : ''}` : node.name;
+      const isSelected = feState.selectedPath === node.path;
+      const isCurrent = feState.currentSubpath === node.path;
+      const hasChildren = node.children && node.children.length > 0;
+      const isExpanded = feState.expandedPaths.has(node.path);
+      const indentPx = level * 16;
+
+      let caretIcon = '';
+      if (hasChildren) {
+        caretIcon = `<span onclick="feToggleTreeNode('${escapeHTML(node.path)}', event)" class="w-4 h-4 inline-flex items-center justify-center text-slate-400 hover:text-white cursor-pointer mr-0.5">
+          <i class="fa-solid fa-chevron-${isExpanded ? 'down' : 'right'} text-[10px]"></i>
+        </span>`;
+      } else {
+        caretIcon = `<span class="w-4 h-4 inline-block mr-0.5"></span>`;
+      }
+
+      const folderIcon = isRoot 
+        ? `<i class="fa-solid fa-server text-brand-400 mr-1.5 text-xs"></i>`
+        : (isExpanded || isCurrent 
+            ? `<i class="fa-solid fa-folder-open text-accent-cyan mr-1.5 text-xs"></i>`
+            : `<i class="fa-solid fa-folder text-accent-cyan/80 mr-1.5 text-xs"></i>`);
+
+      const activeClasses = isSelected
+        ? 'bg-accent-cyan/20 text-accent-cyan font-semibold border-l-2 border-accent-cyan pl-1'
+        : 'text-slate-300 hover:bg-white/5 hover:text-white';
+
+      let html = `
+        <div class="fe-tree-node">
+          <div class="flex items-center py-1 px-1.5 rounded cursor-pointer transition ${activeClasses}" 
+               style="padding-left: ${indentPx + 6}px;"
+               onclick="feSelectAndNavigate('${escapeHTML(node.path)}')">
+            ${caretIcon}
+            ${folderIcon}
+            <span class="truncate">${escapeHTML(nodeName)}</span>
+          </div>
+      `;
+
+      if (hasChildren && isExpanded) {
+        html += `<div class="fe-tree-children">`;
+        for (const child of node.children) {
+          html += feBuildTreeNodeHTML(child, level + 1);
+        }
+        html += `</div>`;
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    function feToggleTreeNode(path, event) {
+      if (event) event.stopPropagation();
+      if (feState.expandedPaths.has(path)) {
+        feState.expandedPaths.delete(path);
+      } else {
+        feState.expandedPaths.add(path);
+      }
+      feRenderTree();
+    }
+
+    function feSelectAndNavigate(path) {
+      feState.selectedPath = path;
+      feState.expandedPaths.add(path);
+      feUpdateSelectionBadge();
+      feLoadDirectory(path);
+    }
+
+    function feRenderItemsTable() {
+      const tbody = document.getElementById('fe-items-tbody');
+      const emptyState = document.getElementById('fe-empty-state');
+      const countEl = document.getElementById('fe-item-count');
+      if (!tbody) return;
+
+      const items = feState.items || [];
+      if (countEl) countEl.innerText = `${items.length} รายการ`;
+
+      if (items.length === 0) {
+        tbody.innerHTML = '';
+        if (emptyState) emptyState.classList.remove('hidden');
+        return;
+      }
+
+      if (emptyState) emptyState.classList.add('hidden');
+
+      tbody.innerHTML = items.map(item => {
+        const isSelected = feState.selectedPath === item.path;
+        const rowClass = isSelected
+          ? 'bg-accent-cyan/15 text-accent-cyan font-semibold'
+          : 'hover:bg-dark-850/60 text-slate-200';
+
+        return `
+          <tr class="cursor-pointer transition select-none ${rowClass}"
+              onclick="feSelectPath('${escapeHTML(item.path)}')"
+              ondblclick="feNavigateTo('${escapeHTML(item.path)}')">
+            <td class="py-2 px-3 whitespace-nowrap">
+              <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-folder text-accent-cyan text-sm shrink-0"></i>
+                <span class="font-mono text-xs truncate">${escapeHTML(item.name)}</span>
+              </div>
+            </td>
+            <td class="py-2 px-3 text-slate-400 text-xs whitespace-nowrap">${escapeHTML(item.file_type || 'File folder')}</td>
+            <td class="py-2 px-3 text-slate-400 text-xs font-mono whitespace-nowrap">${escapeHTML(item.modified_at || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function feSelectPath(path) {
+      feState.selectedPath = path;
+      feUpdateSelectionBadge();
+      feRenderItemsTable();
+      feRenderTree();
+    }
+
+    function feNavigateTo(path) {
+      feState.selectedPath = path;
+      feState.expandedPaths.add(path);
+      feLoadDirectory(path);
+    }
+
+    function feNavigateUp() {
+      if (feState.currentSubpath === '/') return;
+      const parts = feState.currentSubpath.split('/').filter(Boolean);
+      parts.pop();
+      const parentPath = parts.length === 0 ? '/' : '/' + parts.join('/');
+      feNavigateTo(parentPath);
+    }
+
+    function feRefresh() {
+      feLoadDirectory(feState.currentSubpath);
+    }
+
+    function fePromptNewFolder() {
+      const bar = document.getElementById('fe-new-folder-bar');
+      const input = document.getElementById('fe-new-folder-name');
+      const parentLabel = document.getElementById('fe-new-folder-parent');
+      if (parentLabel) parentLabel.innerText = feState.currentSubpath;
+      if (input) input.value = '';
+      if (bar) bar.classList.remove('hidden');
+      if (input) setTimeout(() => input.focus(), 80);
+    }
+
+    function feCancelNewFolder() {
+      const bar = document.getElementById('fe-new-folder-bar');
+      if (bar) bar.classList.add('hidden');
+    }
+
+    async function feSubmitNewFolder() {
+      const input = document.getElementById('fe-new-folder-name');
+      const name = input ? input.value.trim() : '';
+      if (!name) {
+        showToast('กรุณาระบุชื่อโฟลเดอร์', 'warning');
+        return;
+      }
+      if (name.includes('..') || /[\\/:*?"<>|]/.test(name)) {
+        showToast('ชื่อโฟลเดอร์ห้ามมีอักขระพิเศษหรือเครื่องหมาย / \\', 'warning');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/users/folders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: feState.userId,
+            parent_subpath: feState.currentSubpath,
+            folder_name: name
+          })
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          showToast('เซิร์ฟเวอร์ยังไม่ได้เปิดใช้งาน หรือเวอร์ชัน Service ยังไม่ตรงกัน', 'error');
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'สร้างโฟลเดอร์ไม่สำเร็จ', 'error');
+          return;
+        }
+
+        feCancelNewFolder();
+        showToast(`สร้างโฟลเดอร์ "${name}" เรียบร้อยแล้ว`, 'success');
+        
+        const newPath = feState.currentSubpath === '/' ? `/${name}` : `${feState.currentSubpath}/${name}`;
+        feState.expandedPaths.add(feState.currentSubpath);
+        feState.expandedPaths.add(newPath);
+        feSelectAndNavigate(newPath);
+      } catch (err) {
+        showToast(err.message || 'เกิดข้อผิดพลาดในการสร้างโฟลเดอร์', 'error');
+      }
+    }
+
+    function feConfirmSelection() {
+      const selected = feState.selectedPath || '/';
+      if (typeof feState.onConfirm === 'function') {
+        feState.onConfirm(selected, feState.userBasePath);
+      }
+      closeFolderExplorerModal();
+    }
+
+    // ========================================================
+    // Outbound Push Form Handlers
+    // ========================================================
+    function openOutboundFolderExplorer() {
+      const userSel = document.getElementById('job-source-user');
+      if (!userSel || userSel.value === 'manual') {
+        browseFolderFor('job-source-display');
+        return;
+      }
+      const userId = Number(userSel.value);
+      const currentSub = document.getElementById('job-source-display').value || '/';
+      openFolderExplorerModal(userId, currentSub, (selectedSubpath, userBasePath) => {
+        document.getElementById('job-source-display').value = selectedSubpath;
+        const user = (cachedUsers || []).find(u => Number(u.id) === userId);
+        document.getElementById('job-source').value = getUserSubfolderPath(user, selectedSubpath);
+      });
+    }
+
+    async function onOutboundSourceUserChange(clearManualPath = false, desiredSubfolder) {
       const select = document.getElementById('job-source-user');
-      const source = document.getElementById('job-source');
-      if (!select || !source) return;
+      const display = document.getElementById('job-source-display');
+      const hidden = document.getElementById('job-source');
+      const exploreBtn = document.getElementById('job-source-explore-btn');
+      const browseBtn = document.getElementById('job-source-browse-btn');
+      const helper = document.getElementById('job-source-helper');
+      if (!select || !display || !hidden) return;
+
       const selectedID = Number(select.value);
       if (select.value !== 'manual' && selectedID > 0) {
-        const user = cachedUsers.find(item => Number(item.id) === selectedID);
-        const path = outboundUserSourcePath(user);
-        if (path) source.value = path;
-        source.readOnly = true;
-        source.title = currentLanguage === 'en' ? 'Source folder for this SFTP account' : 'โฟลเดอร์ส่วนตัวของบัญชี SFTP นี้';
+        const user = (cachedUsers || []).find(item => Number(item.id) === selectedID);
+        display.readOnly = true;
+        display.onclick = openOutboundFolderExplorer;
+        display.classList.add('cursor-pointer');
+        display.title = currentLanguage === 'en' ? 'Click to open Folder Explorer' : 'คลิกเพื่อเปิดตัวจัดการโฟลเดอร์';
+
+        if (exploreBtn) exploreBtn.classList.remove('hidden');
+        if (browseBtn) browseBtn.classList.add('hidden');
+        if (helper) helper.innerText = 'เส้นทางอ้างอิงจากรูทโฟลเดอร์ของผู้ใช้ (เช่น / หรือ /to_scb) · บัญชีปลายทาง (Remote Username) ตั้งค่าแยกต่างหาก';
+
+        let sub = desiredSubfolder !== undefined ? desiredSubfolder : display.value;
+        if (!sub || sub === 'root' || sub.includes(':') || sub.includes('\\')) {
+          sub = '/';
+        }
+        if (!sub.startsWith('/')) sub = '/' + sub;
+        display.value = sub;
+        hidden.value = getUserSubfolderPath(user, sub);
       } else {
-        if (clearManualPath) source.value = '';
-        source.readOnly = false;
-        source.title = '';
+        display.readOnly = false;
+        display.onclick = null;
+        display.classList.remove('cursor-pointer');
+        display.title = '';
+        if (clearManualPath) {
+          display.value = '';
+          hidden.value = '';
+        } else {
+          display.value = hidden.value || '';
+        }
+        display.oninput = () => { hidden.value = display.value; };
+        if (exploreBtn) exploreBtn.classList.add('hidden');
+        if (browseBtn) browseBtn.classList.remove('hidden');
+        if (helper) helper.innerText = 'กำหนดโฟลเดอร์ต้นทางบนเครื่อง Windows ด้วยตนเอง';
+      }
+    }
+
+    // ========================================================
+    // Inbound Pull Form Handlers
+    // ========================================================
+    function openPullFolderExplorer() {
+      const userSel = document.getElementById('pull-job-local-user');
+      if (!userSel || userSel.value === 'manual') {
+        browseFolderFor('pull-job-local-display');
+        return;
+      }
+      const userId = Number(userSel.value);
+      const currentSub = document.getElementById('pull-job-local-display').value || '/';
+      openFolderExplorerModal(userId, currentSub, (selectedSubpath, userBasePath) => {
+        document.getElementById('pull-job-local-display').value = selectedSubpath;
+        const user = (cachedUsers || []).find(u => Number(u.id) === userId);
+        document.getElementById('pull-job-local-dir').value = getUserSubfolderPath(user, selectedSubpath);
+      });
+    }
+
+    async function onPullJobLocalUserChange(clearManualPath = false, desiredSubfolder) {
+      const select = document.getElementById('pull-job-local-user');
+      const display = document.getElementById('pull-job-local-display');
+      const hidden = document.getElementById('pull-job-local-dir');
+      const exploreBtn = document.getElementById('pull-job-explore-btn');
+      const browseBtn = document.getElementById('pull-job-browse-btn');
+      const helper = document.getElementById('pull-job-helper');
+      if (!select || !display || !hidden) return;
+
+      const selectedID = Number(select.value);
+      if (select.value !== 'manual' && selectedID > 0) {
+        const user = (cachedUsers || []).find(item => Number(item.id) === selectedID);
+        display.readOnly = true;
+        display.onclick = openPullFolderExplorer;
+        display.classList.add('cursor-pointer');
+        display.title = currentLanguage === 'en' ? 'Click to open Folder Explorer' : 'คลิกเพื่อเปิดตัวจัดการโฟลเดอร์';
+
+        if (exploreBtn) exploreBtn.classList.remove('hidden');
+        if (browseBtn) browseBtn.classList.add('hidden');
+        if (helper) helper.innerText = 'เส้นทางอ้างอิงจากรูทโฟลเดอร์ของผู้ใช้ (เช่น / หรือ /from_scb)';
+
+        let sub = desiredSubfolder !== undefined ? desiredSubfolder : display.value;
+        if (!sub || sub === 'root' || sub.includes(':') || sub.includes('\\')) {
+          sub = '/';
+        }
+        if (!sub.startsWith('/')) sub = '/' + sub;
+        display.value = sub;
+        hidden.value = getUserSubfolderPath(user, sub);
+      } else {
+        display.readOnly = false;
+        display.onclick = null;
+        display.classList.remove('cursor-pointer');
+        display.title = '';
+        if (clearManualPath) {
+          display.value = '';
+          hidden.value = '';
+        } else {
+          display.value = hidden.value || '';
+        }
+        display.oninput = () => { hidden.value = display.value; };
+        if (exploreBtn) exploreBtn.classList.add('hidden');
+        if (browseBtn) browseBtn.classList.remove('hidden');
+        if (helper) helper.innerText = 'กำหนดโฟลเดอร์ปลายทางบนเครื่อง Windows ด้วยตนเอง';
       }
     }
 
@@ -3157,13 +4106,21 @@
       if (expired) loadSFTPSecurity();
     }
 
-    async function loadSFTPSecurity() {
+    async function loadSFTPSecurity(force = false) {
       if (!appUnlocked || !isSettingsSubpageOpen('sftp-security')) return;
+      if (force) sftpSecurityRefreshPromise = null;
       if (sftpSecurityRefreshPromise) return sftpSecurityRefreshPromise;
       sftpSecurityRefreshPromise = (async () => {
         try {
           const response = await fetch(`${API_BASE}/security/sftp`);
-          if (!response.ok) throw new Error('Could not load SFTP security settings');
+          if (!response.ok) {
+            let detail = '';
+            try {
+              const errBody = await response.json();
+              detail = errBody.error || errBody.message || '';
+            } catch (_) {}
+            throw new Error(detail || `HTTP ${response.status}: ${currentLanguage === 'en' ? 'Could not load SFTP security settings' : 'โหลดการตั้งค่าความปลอดภัย SFTP ไม่สำเร็จ'}`);
+          }
           const result = await response.json();
           if (!appUnlocked) return;
           document.getElementById('sftp-ip-mode').value = result.settings?.ip_mode || 'allow_all';
@@ -3190,8 +4147,10 @@
             </tr>`).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-500">${currentLanguage === 'en' ? 'No IPs are temporarily blocked' : 'ไม่มี IP ที่ถูกบล็อกชั่วคราว'}</td></tr>`;
           updateSFTPBlockedCountdowns();
         } catch (error) {
-          document.getElementById('sftp-ip-rules-table').innerHTML = `<tr><td colspan="4" class="p-4 text-center text-rose-400">${escapeHTML(error.message)}</td></tr>`;
-          document.getElementById('sftp-blocked-ip-table').innerHTML = `<tr><td colspan="5" class="p-4 text-center text-rose-400">${escapeHTML(error.message)}</td></tr>`;
+          const errMsg = escapeHTML(error.message || String(error));
+          const retryHtml = `<button onclick="loadSFTPSecurity(true)" class="app-btn app-btn-secondary px-3 py-1 rounded-lg text-xs mt-2 inline-flex items-center gap-1.5"><i class="fa-solid fa-rotate-right"></i><span>${currentLanguage === 'en' ? 'Retry' : 'ลองใหม่'}</span></button>`;
+          document.getElementById('sftp-ip-rules-table').innerHTML = `<tr><td colspan="4" class="p-6 text-center text-rose-400"><div>${errMsg}</div>${retryHtml}</td></tr>`;
+          document.getElementById('sftp-blocked-ip-table').innerHTML = `<tr><td colspan="5" class="p-6 text-center text-rose-400"><div>${errMsg}</div>${retryHtml}</td></tr>`;
         } finally {
           sftpSecurityRefreshPromise = null;
         }
@@ -4137,6 +5096,10 @@
                   <button type="button" onclick="showOutboundJobLogs(${Number(j.id)})" aria-label="${currentLanguage === 'en' ? 'View transfer logs for ' : 'ดู Log การส่งไฟล์ของ '}${escapeHTML(j.name)}" title="${currentLanguage === 'en' ? 'View this job’s transfer logs' : 'คลิกเพื่อดู Log การส่งไฟล์ของงานนี้'}" class="truncate text-left hover:text-accent-cyan hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-400">${escapeHTML(j.name)}</button>
                   ${j.pgp_enabled ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 font-sans" title="PGP Encrypted"><i class="fa-solid fa-key text-[9px]"></i>PGP</span>' : ''}
                 </div>
+                <div class="text-[10px] text-slate-400 font-mono font-normal pl-8 flex items-center gap-1.5 truncate">
+                  <span class="text-slate-500">ต้นทาง:</span>
+                  <span class="text-accent-cyan">${escapeHTML(formatJobSourceDisplay(j))}</span>
+                </div>
               </td>
               <td class="py-1.5 px-3 text-xs min-w-0">
                 <div class="text-accent-cyan font-mono whitespace-nowrap">${escapeHTML(j.cron_expr)}</div>
@@ -4224,11 +5187,23 @@
       };
       for (const [fieldId, value] of Object.entries(fields)) document.getElementById(fieldId).value = value ?? '';
       const sourceUserSelect = document.getElementById('job-source-user');
-      sourceUserSelect.value = Number(job.source_user_id) > 0 ? String(job.source_user_id) : 'manual';
-      if (sourceUserSelect.value !== (Number(job.source_user_id) > 0 ? String(job.source_user_id) : 'manual')) {
-        sourceUserSelect.value = 'manual';
+      const sourceID = Number(job.source_user_id) > 0 ? String(job.source_user_id) : 'manual';
+      if (sourceUserSelect) {
+        sourceUserSelect.value = sourceID;
+        if (sourceUserSelect.value !== sourceID) sourceUserSelect.value = 'manual';
       }
-      onOutboundSourceUserChange();
+      if (sourceUserSelect && sourceUserSelect.value !== 'manual') {
+        const user = (cachedUsers || []).find(u => Number(u.id) === Number(sourceUserSelect.value));
+        const base = user ? joinLocalPath(outboundTargetDir, user.root_dir) : '';
+        const deducedSub = extractRelativeSubpath(base, job.source_dir);
+        onOutboundSourceUserChange(false, deducedSub);
+      } else {
+        onOutboundSourceUserChange(false);
+        const display = document.getElementById('job-source-display');
+        if (display) display.value = job.source_dir || '';
+        const hidden = document.getElementById('job-source');
+        if (hidden) hidden.value = job.source_dir || '';
+      }
       document.getElementById('job-require-ctrl').checked = Boolean(job.require_control_file);
       document.getElementById('job-ctrl-ext').value = job.control_file_extension || '.ctrl';
       document.getElementById('job-strict-order').checked = job.strict_ordering !== false;
@@ -4277,7 +5252,10 @@
 
     function cancelEditJob() {
       editingOutboundJobId = null;
-      for (const id of ['job-name', 'job-source', 'job-host', 'job-user', 'job-pass']) document.getElementById(id).value = '';
+      for (const id of ['job-name', 'job-source', 'job-source-display', 'job-host', 'job-user', 'job-pass']) {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      }
       const sourceUserSelect = document.getElementById('job-source-user');
       if (sourceUserSelect) {
         sourceUserSelect.selectedIndex = 0;
@@ -4710,6 +5688,10 @@
                 </div>
                 <button type="button" onclick="showPullJobLogs(${Number(j.id)})" aria-label="${currentLanguage === 'en' ? 'View pull logs for ' : 'ดู Log การดึงไฟล์ของ '}${escapeHTML(j.name)}" title="${currentLanguage === 'en' ? 'View this job’s pull logs' : 'คลิกเพื่อดู Log การดึงไฟล์ของงานนี้'}" class="truncate text-left hover:text-accent-cyan hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-400 font-semibold text-white">${escapeHTML(j.name)}</button>
               </div>
+              <div class="text-[10px] text-slate-400 font-mono font-normal pl-8 flex items-center gap-1.5 truncate">
+                <span class="text-slate-500">ปลายทาง:</span>
+                <span class="text-accent-cyan">${escapeHTML(formatPullJobDestDisplay(j))}</span>
+              </div>
             </td>
             <td class="py-1.5 px-3 text-xs text-accent-cyan font-mono whitespace-nowrap truncate" title="${escapeHTML(j.cron_expr)}">${escapeHTML(j.cron_expr)}</td>
             <td class="py-1.5 px-3 text-xs text-slate-300 font-mono whitespace-nowrap truncate" title="${escapeHTML(j.remote_dir)}">${escapeHTML(j.remote_dir)}</td>
@@ -4753,6 +5735,8 @@
     }
 
     function getPullJobPayload() {
+      const pullUserSelect = document.getElementById('pull-job-local-user');
+      const localUserId = pullUserSelect && pullUserSelect.value !== 'manual' ? (parseInt(pullUserSelect.value) || 0) : 0;
       return {
         id: editingPullJobId || 0,
         name: document.getElementById('pull-job-name').value.trim(),
@@ -4764,6 +5748,7 @@
         remote_password: document.getElementById('pull-job-pass').value.trim(),
         remote_dir: document.getElementById('pull-job-remote-dir').value.trim(),
         file_pattern: document.getElementById('pull-job-pattern').value.trim() || '*.*',
+        local_user_id: localUserId,
         local_dir: document.getElementById('pull-job-local-dir').value.trim(),
         require_control_file: document.getElementById('pull-job-require-ctrl').checked,
         control_file_extension: '.ctrl',
@@ -4813,6 +5798,26 @@
       document.getElementById('pull-job-remote-dir').value = job.remote_dir || '';
       document.getElementById('pull-job-pattern').value = job.file_pattern || '*.*';
       document.getElementById('pull-job-local-dir').value = job.local_dir || '';
+
+      const pullUserSelect = document.getElementById('pull-job-local-user');
+      const localUserID = Number(job.local_user_id) > 0 ? String(job.local_user_id) : 'manual';
+      if (pullUserSelect) {
+        pullUserSelect.value = localUserID;
+        if (pullUserSelect.value !== localUserID) pullUserSelect.value = 'manual';
+      }
+      if (pullUserSelect && pullUserSelect.value !== 'manual') {
+        const user = (cachedUsers || []).find(u => Number(u.id) === Number(pullUserSelect.value));
+        const base = user ? joinLocalPath(outboundTargetDir, user.root_dir) : '';
+        const deducedSub = extractRelativeSubpath(base, job.local_dir);
+        onPullJobLocalUserChange(false, deducedSub);
+      } else {
+        onPullJobLocalUserChange(false);
+        const display = document.getElementById('pull-job-local-display');
+        if (display) display.value = job.local_dir || '';
+        const hidden = document.getElementById('pull-job-local-dir');
+        if (hidden) hidden.value = job.local_dir || '';
+      }
+
       document.getElementById('pull-job-require-ctrl').checked = Boolean(job.require_control_file);
       document.getElementById('pull-job-decrypt-enabled').checked = Boolean(job.pgp_decrypt_enabled);
       document.getElementById('pull-job-priv-key').value = job.pgp_private_key || '';
@@ -4853,6 +5858,14 @@
       document.getElementById('pull-job-remote-dir').value = '';
       document.getElementById('pull-job-pattern').value = '*.*';
       document.getElementById('pull-job-local-dir').value = '';
+      const display = document.getElementById('pull-job-local-display');
+      if (display) display.value = '';
+      const pullUserSelect = document.getElementById('pull-job-local-user');
+      if (pullUserSelect) {
+        pullUserSelect.selectedIndex = 0;
+        pullUserSelect.value = 'manual';
+      }
+      onPullJobLocalUserChange(true);
       document.getElementById('pull-job-require-ctrl').checked = true;
       document.getElementById('pull-job-decrypt-enabled').checked = false;
       document.getElementById('pull-job-priv-key').value = '';
@@ -4973,13 +5986,88 @@
       const currentSource = sourceSel.value;
       const currentTarget = targetSel.value;
       const activeUsers = (cachedUsers || []).filter(u => u.enabled);
-      const options = ['<option value="">-- เลือกบัญชีผู้ใช้ --</option>'].concat(
-        activeUsers.map(u => `<option value="${u.id}">${escapeHTML(u.username)} (users/${u.id})</option>`)
+      const placeholder = currentLanguage === 'en' ? '-- Select User --' : '-- เลือกบัญชีผู้ใช้ --';
+      const options = [`<option value="">${placeholder}</option>`].concat(
+        activeUsers.map(u => `<option value="${u.id}">${escapeHTML(u.username)}${u.enabled ? '' : (currentLanguage === 'en' ? ' (inactive)' : ' (ปิดใช้งาน)')}</option>`)
       ).join('');
       sourceSel.innerHTML = options;
       targetSel.innerHTML = options;
       if (currentSource) sourceSel.value = currentSource;
       if (currentTarget) targetSel.value = currentTarget;
+      updateBridgePathPreviews();
+    }
+
+    function openBridgeFolderExplorer(side) {
+      const userSel = document.getElementById(`bridge-${side}-user`);
+      const subInput = document.getElementById(`bridge-${side}-subfolder`);
+      if (!userSel || !userSel.value) {
+        showToast(side === 'source' ? 'กรุณาเลือกบัญชีต้นทาง (Source Account) ก่อน' : 'กรุณาเลือกบัญชีปลายทาง (Target Account) ก่อน', 'warning');
+        return;
+      }
+      const userId = Number(userSel.value);
+      const currentSub = subInput ? (subInput.value || '/') : '/';
+      openFolderExplorerModal(userId, currentSub, (selectedSubpath) => {
+        if (subInput) subInput.value = selectedSubpath;
+        updateBridgePathPreviews();
+      });
+    }
+
+    async function onBridgeSourceUserChange(desiredSub) {
+      const uId = Number(document.getElementById('bridge-source-user')?.value);
+      const subInput = document.getElementById('bridge-source-subfolder');
+      if (subInput) {
+        if (desiredSub !== undefined) {
+          subInput.value = desiredSub ? (desiredSub.startsWith('/') ? desiredSub : '/' + desiredSub) : '/';
+        } else if (!subInput.value || subInput.value === 'root') {
+          subInput.value = '/';
+        }
+      }
+      updateBridgePathPreviews();
+    }
+
+    async function onBridgeTargetUserChange(desiredSub) {
+      const uId = Number(document.getElementById('bridge-target-user')?.value);
+      const subInput = document.getElementById('bridge-target-subfolder');
+      if (subInput) {
+        if (desiredSub !== undefined) {
+          subInput.value = desiredSub ? (desiredSub.startsWith('/') ? desiredSub : '/' + desiredSub) : '/';
+        } else if (!subInput.value || subInput.value === 'root') {
+          subInput.value = '/';
+        }
+      }
+      updateBridgePathPreviews();
+    }
+
+    function updateBridgePathPreviews() {
+      const srcUserSel = document.getElementById('bridge-source-user');
+      const srcSubInput = document.getElementById('bridge-source-subfolder');
+      const srcPreview = document.getElementById('bridge-source-preview');
+      if (srcUserSel && srcPreview) {
+        const uId = Number(srcUserSel.value);
+        if (uId > 0) {
+          const user = (cachedUsers || []).find(u => Number(u.id) === uId);
+          let sub = srcSubInput ? (srcSubInput.value || '/') : '/';
+          if (!sub.startsWith('/')) sub = '/' + sub;
+          srcPreview.innerText = `${user ? user.username : '#' + uId}: ${sub}`;
+        } else {
+          srcPreview.innerText = 'ยังไม่ได้เลือกบัญชี';
+        }
+      }
+
+      const tgtUserSel = document.getElementById('bridge-target-user');
+      const tgtSubInput = document.getElementById('bridge-target-subfolder');
+      const tgtPreview = document.getElementById('bridge-target-preview');
+      if (tgtUserSel && tgtPreview) {
+        const uId = Number(tgtUserSel.value);
+        if (uId > 0) {
+          const user = (cachedUsers || []).find(u => Number(u.id) === uId);
+          let sub = tgtSubInput ? (tgtSubInput.value || '/') : '/';
+          if (!sub.startsWith('/')) sub = '/' + sub;
+          tgtPreview.innerText = `${user ? user.username : '#' + uId}: ${sub}`;
+        } else {
+          tgtPreview.innerText = 'ยังไม่ได้เลือกบัญชี';
+        }
+      }
     }
 
     function toggleBridgePGPPanel() {
@@ -5014,6 +6102,8 @@
         table.innerHTML = bridges.map(b => {
           const srcName = userMap[b.source_user_id] || `User #${b.source_user_id}`;
           const tgtName = userMap[b.target_user_id] || `User #${b.target_user_id}`;
+          const srcSubStr = b.source_subfolder ? ('/' + b.source_subfolder.replace(/^[/\\]+/, '')) : '';
+          const tgtSubStr = b.target_subfolder ? ('/' + b.target_subfolder.replace(/^[/\\]+/, '')) : '';
           const isPgp = Boolean(b.pgp_enabled);
           const ext = b.pgp_file_extension || '.gpg';
           return `
@@ -5029,9 +6119,9 @@
               </td>
               <td class="py-1.5 px-3 whitespace-nowrap">
                 <div class="flex items-center space-x-1.5">
-                  <span class="px-2 py-0.5 rounded bg-blue-500/10 text-accent-blue border border-blue-500/20 font-bold">${escapeHTML(srcName)}</span>
+                  <span class="px-2 py-0.5 rounded bg-blue-500/10 text-accent-blue border border-blue-500/20 font-bold">${escapeHTML(srcName)}${srcSubStr ? ` <span class="text-[10px] font-mono font-normal opacity-75">${escapeHTML(srcSubStr)}</span>` : ''}</span>
                   <i class="fa-solid fa-arrow-right text-[10px] text-slate-500"></i>
-                  <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-brand-400 border border-emerald-500/20 font-bold">${escapeHTML(tgtName)}</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-brand-400 border border-emerald-500/20 font-bold">${escapeHTML(tgtName)}${tgtSubStr ? ` <span class="text-[10px] font-mono font-normal opacity-75">${escapeHTML(tgtSubStr)}</span>` : ''}</span>
                 </div>
               </td>
               <td class="py-1.5 px-3 whitespace-nowrap">
@@ -5069,11 +6159,19 @@
     }
 
     function getBridgePayload() {
+      let sourceSubfolder = document.getElementById('bridge-source-subfolder')?.value?.trim() || '';
+      sourceSubfolder = sourceSubfolder.replace(/^[/\\]+/, '').replace(/[/\\]+$/, '');
+
+      let targetSubfolder = document.getElementById('bridge-target-subfolder')?.value?.trim() || '';
+      targetSubfolder = targetSubfolder.replace(/^[/\\]+/, '').replace(/[/\\]+$/, '');
+
       return {
         id: editingBridgeId || 0,
         name: document.getElementById('bridge-name').value.trim(),
         source_user_id: parseInt(document.getElementById('bridge-source-user').value) || 0,
+        source_subfolder: sourceSubfolder,
         target_user_id: parseInt(document.getElementById('bridge-target-user').value) || 0,
+        target_subfolder: targetSubfolder,
         file_pattern: document.getElementById('bridge-file-pattern').value.trim() || '*.*',
         post_action: document.getElementById('bridge-post-action').value,
         pgp_enabled: document.getElementById('bridge-pgp-enabled').checked,
@@ -5127,13 +6225,19 @@
       }
     }
 
-    function editBridge(id) {
+    async function editBridge(id) {
       const b = (cachedBridges || []).find(item => item.id === id);
       if (!b) return;
       editingBridgeId = Number(b.id);
       document.getElementById('bridge-name').value = b.name || '';
       document.getElementById('bridge-source-user').value = b.source_user_id || '';
       document.getElementById('bridge-target-user').value = b.target_user_id || '';
+
+      const srcSub = b.source_subfolder ? (b.source_subfolder.startsWith('/') ? b.source_subfolder : '/' + b.source_subfolder) : '/';
+      const tgtSub = b.target_subfolder ? (b.target_subfolder.startsWith('/') ? b.target_subfolder : '/' + b.target_subfolder) : '/';
+      await onBridgeSourceUserChange(srcSub);
+      await onBridgeTargetUserChange(tgtSub);
+
       document.getElementById('bridge-file-pattern').value = b.file_pattern || '*.*';
       document.getElementById('bridge-post-action').value = b.post_action || 'archive';
       document.getElementById('bridge-pgp-enabled').checked = Boolean(b.pgp_enabled);
@@ -5158,8 +6262,16 @@
       document.getElementById('bridge-name').value = '';
       const bridgeSource = document.getElementById('bridge-source-user');
       if (bridgeSource) bridgeSource.selectedIndex = 0;
+      const srcSubInput = document.getElementById('bridge-source-subfolder');
+      if (srcSubInput) srcSubInput.value = '/';
+
       const bridgeTarget = document.getElementById('bridge-target-user');
       if (bridgeTarget) bridgeTarget.selectedIndex = 0;
+      const tgtSubInput = document.getElementById('bridge-target-subfolder');
+      if (tgtSubInput) tgtSubInput.value = '/';
+
+      updateBridgePathPreviews();
+
       document.getElementById('bridge-file-pattern').value = '*.*';
       const bridgePostAction = document.getElementById('bridge-post-action');
       if (bridgePostAction) {

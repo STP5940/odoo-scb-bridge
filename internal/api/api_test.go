@@ -329,3 +329,117 @@ func TestHandlePGPGenerateAndValidate(t *testing.T) {
 		t.Fatal("expected error for invalid key, got 200")
 	}
 }
+
+func TestHandleUserFolders(t *testing.T) {
+	tempDir := t.TempDir()
+	t.Chdir(tempDir)
+
+	db, err := database.Init(":memory:")
+	if err != nil {
+		t.Fatalf("init database: %v", err)
+	}
+
+	inboundDir := tempDir + "/data/inbound"
+	_ = db.UpdateInboundConfig(&models.InboundConfig{
+		SFTPPort:  2222,
+		TargetDir: inboundDir,
+		TempDir:   tempDir + "/temp",
+	})
+
+	_ = db.SaveUser(&models.User{
+		Username: "user_test",
+		Password: "password",
+		RootDir:  "users/1",
+		Enabled:  true,
+	})
+
+	server := &Server{db: db}
+
+	// 1. GET user folders initially (empty)
+	req := httptest.NewRequest("GET", "/api/users/folders?id=1", nil)
+	rec := httptest.NewRecorder()
+	server.handleUserFolders(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	var resGet struct {
+		UserID   int64    `json:"user_id"`
+		Folders  []string `json:"folders"`
+		BasePath string   `json:"base_path"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resGet); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if resGet.UserID != 1 {
+		t.Fatalf("expected user_id 1, got %d", resGet.UserID)
+	}
+
+	// 2. POST create subfolder
+	postPayload, _ := json.Marshal(map[string]interface{}{
+		"user_id":     1,
+		"folder_name": "to_scb",
+	})
+	reqPost := httptest.NewRequest("POST", "/api/users/folders", strings.NewReader(string(postPayload)))
+	recPost := httptest.NewRecorder()
+	server.handleUserFolders(recPost, reqPost)
+	if recPost.Code != 200 {
+		t.Fatalf("expected 200, got %d: %s", recPost.Code, recPost.Body.String())
+	}
+
+	// 3. GET user folders again (must have to_scb and items)
+	req2 := httptest.NewRequest("GET", "/api/users/folders?id=1", nil)
+	rec2 := httptest.NewRecorder()
+	server.handleUserFolders(rec2, req2)
+	if rec2.Code != 200 {
+		t.Fatalf("expected 200, got %d", rec2.Code)
+	}
+	var resGet2 struct {
+		Folders []string           `json:"folders"`
+		Tree    FolderNode         `json:"tree"`
+		Items   []FolderDetailItem `json:"items"`
+	}
+	_ = json.Unmarshal(rec2.Body.Bytes(), &resGet2)
+	if len(resGet2.Folders) != 1 || resGet2.Folders[0] != "to_scb" {
+		t.Fatalf("expected ['to_scb'], got %v", resGet2.Folders)
+	}
+	if len(resGet2.Items) != 1 || resGet2.Items[0].Name != "to_scb" || resGet2.Items[0].Path != "/to_scb" {
+		t.Fatalf("expected item /to_scb, got %v", resGet2.Items)
+	}
+
+	// 4. POST create nested subfolder under /to_scb
+	postNestedPayload, _ := json.Marshal(map[string]interface{}{
+		"user_id":        1,
+		"parent_subpath": "/to_scb",
+		"folder_name":    "batch1",
+	})
+	reqPostNested := httptest.NewRequest("POST", "/api/users/folders", strings.NewReader(string(postNestedPayload)))
+	recPostNested := httptest.NewRecorder()
+	server.handleUserFolders(recPostNested, reqPostNested)
+	if recPostNested.Code != 200 {
+		t.Fatalf("expected 200, got %d: %s", recPostNested.Code, recPostNested.Body.String())
+	}
+
+	// 5. GET user folders at subpath /to_scb
+	req3 := httptest.NewRequest("GET", "/api/users/folders?id=1&subpath=/to_scb", nil)
+	rec3 := httptest.NewRecorder()
+	server.handleUserFolders(rec3, req3)
+	if rec3.Code != 200 {
+		t.Fatalf("expected 200, got %d", rec3.Code)
+	}
+	var resGet3 struct {
+		CurrentSubpath string             `json:"current_subpath"`
+		Items          []FolderDetailItem `json:"items"`
+		Tree           FolderNode         `json:"tree"`
+	}
+	_ = json.Unmarshal(rec3.Body.Bytes(), &resGet3)
+	if resGet3.CurrentSubpath != "/to_scb" {
+		t.Fatalf("expected /to_scb, got %s", resGet3.CurrentSubpath)
+	}
+	if len(resGet3.Items) != 1 || resGet3.Items[0].Name != "batch1" || resGet3.Items[0].Path != "/to_scb/batch1" {
+		t.Fatalf("expected item /to_scb/batch1, got %v", resGet3.Items)
+	}
+	if len(resGet3.Tree.Children) != 1 || len(resGet3.Tree.Children[0].Children) != 1 {
+		t.Fatalf("expected tree with children, got %v", resGet3.Tree)
+	}
+}

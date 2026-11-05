@@ -273,6 +273,7 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 			remote_password TEXT NOT NULL,
 			remote_dir TEXT NOT NULL,
 			file_pattern TEXT DEFAULT '*.*',
+			local_user_id INTEGER NOT NULL DEFAULT 0,
 			local_dir TEXT NOT NULL,
 			require_control_file INTEGER NOT NULL DEFAULT 0,
 			control_file_extension TEXT DEFAULT '.ctrl',
@@ -293,7 +294,9 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL,
 			source_user_id INTEGER NOT NULL,
+			source_subfolder TEXT DEFAULT '',
 			target_user_id INTEGER NOT NULL,
+			target_subfolder TEXT DEFAULT '',
 			file_pattern TEXT DEFAULT '*.*',
 			pgp_enabled INTEGER NOT NULL DEFAULT 0,
 			pgp_recipient_public_key TEXT DEFAULT '',
@@ -370,9 +373,9 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 
 	specs := []userSpec{
 		{id: 1, username: "odoo_dev", rootDir: "users/1", role: "DEV Odoo SFTP Gateway", canDelete: 1, canRename: 1},
-		{id: 2, username: "ptvn_dev", rootDir: "users/2", role: "DEV Partner/Vendor Client (PTVN)", canDelete: 0, canRename: 0},
+		{id: 2, username: "ptvn_dev", rootDir: "users/2", role: "DEV Partner/Vendor Client (PTVN)", canDelete: 1, canRename: 1},
 		{id: 3, username: "odoo_prod", rootDir: "users/3", role: "PROD Odoo SFTP Gateway", canDelete: 1, canRename: 1},
-		{id: 4, username: "ptvn_prod", rootDir: "users/4", role: "PROD Partner/Vendor Client (PTVN)", canDelete: 0, canRename: 0},
+		{id: 4, username: "ptvn_prod", rootDir: "users/4", role: "PROD Partner/Vendor Client (PTVN)", canDelete: 1, canRename: 1},
 	}
 
 	for _, spec := range specs {
@@ -469,33 +472,34 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 	odooProdFromScb := filepath.Join(usersBaseDir, "3", "from_scb")
 
 	pullJobs := []struct {
-		id         int64
-		name       string
-		cron       string
-		host       string
-		user       string
-		pass       string
-		remoteDir  string
-		localDir   string
+		id          int64
+		name        string
+		cron        string
+		host        string
+		user        string
+		pass        string
+		remoteDir   string
+		localUserID int64
+		localDir    string
 	}{
-		{1, "[DEV] SCB Return เช้า: ดึงไฟล์ Payment Return UAT (08:35 น.)", "0 35 8 * * *", "157.85.102.241", "scb_uat_user", "ScbDevPass!2026", "/NASHOME/ascendodoousr/inbound/payment_return_file/", odooDevFromScb},
-		{2, "[DEV] SCB Advice บ่าย: ดึงไฟล์ Cheque Status & Advice UAT (15:05 น.)", "0 5 15 * * *", "157.85.102.241", "scb_uat_user", "ScbDevPass!2026", "/NASHOME/ascendodoousr/inbound/advice_file/", odooDevFromScb},
-		{3, "[PROD] SCB Return เช้า: ดึงไฟล์ Payment Return Production (08:35 น.)", "0 35 8 * * *", "sftp.scb.co.th", "ascend_scb_prod", "ScbProdSecurePass!2026", "/NASHOME/ascendodoousr/inbound/payment_return_file/", odooProdFromScb},
-		{4, "[PROD] SCB Advice บ่าย: ดึงไฟล์ Cheque Status & Advice Production (15:05 น.)", "0 5 15 * * *", "sftp.scb.co.th", "ascend_scb_prod", "ScbProdSecurePass!2026", "/NASHOME/ascendodoousr/inbound/advice_file/", odooProdFromScb},
+		{1, "[DEV] SCB Return เช้า: ดึงไฟล์ Payment Return UAT (08:35 น.)", "0 35 8 * * *", "157.85.102.241", "scb_uat_user", "ScbDevPass!2026", "/NASHOME/ascendodoousr/inbound/payment_return_file/", 1, odooDevFromScb},
+		{2, "[DEV] SCB Advice บ่าย: ดึงไฟล์ Cheque Status & Advice UAT (15:05 น.)", "0 5 15 * * *", "157.85.102.241", "scb_uat_user", "ScbDevPass!2026", "/NASHOME/ascendodoousr/inbound/advice_file/", 1, odooDevFromScb},
+		{3, "[PROD] SCB Return เช้า: ดึงไฟล์ Payment Return Production (08:35 น.)", "0 35 8 * * *", "sftp.scb.co.th", "ascend_scb_prod", "ScbProdSecurePass!2026", "/NASHOME/ascendodoousr/inbound/payment_return_file/", 3, odooProdFromScb},
+		{4, "[PROD] SCB Advice บ่าย: ดึงไฟล์ Cheque Status & Advice Production (15:05 น.)", "0 5 15 * * *", "sftp.scb.co.th", "ascend_scb_prod", "ScbProdSecurePass!2026", "/NASHOME/ascendodoousr/inbound/advice_file/", 3, odooProdFromScb},
 	}
 
 	for _, pj := range pullJobs {
 		_, err = d.conn.Exec(`
 			INSERT INTO inbound_pull_jobs (
 				id, name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password,
-				remote_dir, file_pattern, local_dir, require_control_file, control_file_extension,
+				remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension,
 				pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, enabled, last_status
 			) VALUES (
 				?, ?, ?, 'sftp', ?, 22, ?, ?,
-				?, '*.*', ?, 1, '.ctrl',
+				?, '*.*', ?, ?, 1, '.ctrl',
 				1, ?, '', 'none', 0, 'IDLE'
 			)
-		`, pj.id, pj.name, pj.cron, pj.host, pj.user, pj.pass, pj.remoteDir, pj.localDir, SamplePGPPrivateKey)
+		`, pj.id, pj.name, pj.cron, pj.host, pj.user, pj.pass, pj.remoteDir, pj.localUserID, pj.localDir, SamplePGPPrivateKey)
 		if err != nil {
 			return nil, fmt.Errorf("failed to insert pull job %s: %w", pj.name, err)
 		}
@@ -506,11 +510,11 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 	devBridgeName := "[DEV] ส่งต่อไฟล์ Odoo DEV ให้ PTVN DEV (Realtime Relay)"
 	_, err = d.conn.Exec(`
 		INSERT INTO account_bridges (
-			id, name, source_user_id, target_user_id, file_pattern,
+			id, name, source_user_id, source_subfolder, target_user_id, target_subfolder, file_pattern,
 			pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_file_extension,
 			post_action, enabled, last_status
 		) VALUES (
-			1, ?, 1, 2, 'to_ptvn/*.*',
+			1, ?, 1, 'to_ptvn', 2, '', '*.*',
 			1, ?, ?, '.gpg', 'archive', 1, 'IDLE'
 		)
 	`, devBridgeName, SamplePGPPublicKey, SamplePGPPrivateKey)
@@ -522,11 +526,11 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 	prodBridgeName := "[PROD] ส่งต่อไฟล์ Odoo PROD ให้ PTVN PROD (Realtime Relay)"
 	_, err = d.conn.Exec(`
 		INSERT INTO account_bridges (
-			id, name, source_user_id, target_user_id, file_pattern,
+			id, name, source_user_id, source_subfolder, target_user_id, target_subfolder, file_pattern,
 			pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_file_extension,
 			post_action, enabled, last_status
 		) VALUES (
-			2, ?, 3, 4, 'to_ptvn/*.*',
+			2, ?, 3, 'to_ptvn', 4, '', '*.*',
 			1, ?, ?, '.gpg', 'archive', 1, 'IDLE'
 		)
 	`, prodBridgeName, SamplePGPPublicKey, SamplePGPPrivateKey)

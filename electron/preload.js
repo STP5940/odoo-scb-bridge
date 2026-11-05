@@ -15,5 +15,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   disablePin: currentPin => ipcRenderer.invoke('pin-disable', currentPin),
   flushPinAuditLogs: () => ipcRenderer.invoke('pin-audit-flush'),
   controlService: action => ipcRenderer.invoke('service-control', action),
+  selectFolder: defaultPath => ipcRenderer.invoke('select-folder', defaultPath),
   seedDatabase: () => ipcRenderer.invoke('seed-database')
 });

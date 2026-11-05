@@ -79,7 +79,8 @@ type InboundPullJob struct {
 	RemotePassword       string     `json:"remote_password"`
 	RemoteDir            string     `json:"remote_dir"`
 	FilePattern          string     `json:"file_pattern"`
-	LocalDir             string     `json:"local_dir"` // Target folder on local machine (e.g. Odoo user home dir)
+	LocalUserID          int64      `json:"local_user_id"` // Local SFTP account to receive downloaded files
+	LocalDir             string     `json:"local_dir"`     // Target folder on local machine (e.g. Odoo user home dir)
 	RequireControlFile   bool       `json:"require_control_file"`
 	ControlFileExtension string     `json:"control_file_extension"`
 	PGPDecryptEnabled    bool       `json:"pgp_decrypt_enabled"`
@@ -99,8 +100,10 @@ type InboundPullJob struct {
 type AccountBridgeJob struct {
 	ID                    int64      `json:"id"`
 	Name                  string     `json:"name"`
-	SourceUserID          int64      `json:"source_user_id"` // Account Odoo drops files into
-	TargetUserID          int64      `json:"target_user_id"` // Account PTVN pulls files from
+	SourceUserID          int64      `json:"source_user_id"`  // Account Odoo drops files into
+	SourceSubfolder       string     `json:"source_subfolder"` // Subfolder inside source user (e.g. "to_ptvn", "")
+	TargetUserID          int64      `json:"target_user_id"`  // Account PTVN pulls files from
+	TargetSubfolder       string     `json:"target_subfolder"` // Subfolder inside target user (e.g. "", "from_odoo")
 	FilePattern           string     `json:"file_pattern"`   // e.g. "*.*" or "*.txt"
 	PGPEnabled            bool       `json:"pgp_enabled"`    // Option: choose whether to encrypt or not
 	PGPRecipientPublicKey string     `json:"pgp_recipient_public_key"`

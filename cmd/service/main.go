@@ -45,6 +45,16 @@ func (p *program) run() {
 		baseDir = filepath.Dir(exePath)
 	}
 
+	// In development or when running from dist, prefer C:\Program Files\OdooSCBBridge if available
+	if strings.Contains(strings.ToLower(baseDir), "dist") {
+		if programFiles := os.Getenv("ProgramFiles"); programFiles != "" {
+			pfDir := filepath.Join(programFiles, "OdooSCBBridge")
+			if _, statErr := os.Stat(filepath.Join(pfDir, "data", "bridge.db")); statErr == nil {
+				baseDir = pfDir
+			}
+		}
+	}
+
 	dbPath := filepath.Join(baseDir, "data", "bridge.db")
 	db, err := database.Init(dbPath)
 	if err != nil {
