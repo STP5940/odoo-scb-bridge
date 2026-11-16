@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"odoo-scb-bridge/internal/database"
+	"odoo-scb-bridge/internal/fileguard"
 	"odoo-scb-bridge/internal/models"
 	"odoo-scb-bridge/internal/utils"
 )
@@ -23,6 +24,7 @@ type Worker struct {
 	isWatching    bool
 	activeJobsMu  sync.Mutex
 	activeJobs    map[int64]bool
+	readiness     *fileguard.Tracker
 }
 
 func NewWorker(db *database.DB, baseTargetDir string) *Worker {
@@ -30,6 +32,7 @@ func NewWorker(db *database.DB, baseTargetDir string) *Worker {
 		db:            db,
 		baseTargetDir: baseTargetDir,
 		activeJobs:    make(map[int64]bool),
+		readiness:     fileguard.NewTracker(),
 	}
 }
 
@@ -148,6 +151,9 @@ func (w *Worker) ExecuteBridge(bridge *models.AccountBridgeJob) error {
 		}
 
 		fileName := info.Name()
+		if fileguard.IsTemporary(fileName) {
+			continue
+		}
 		// Don't process files inside archive folder if glob matched it
 		if strings.EqualFold(fileName, "archive") {
 			continue
@@ -158,6 +164,10 @@ func (w *Worker) ExecuteBridge(bridge *models.AccountBridgeJob) error {
 		}
 		// If file is still being written/copied by Windows Explorer, skip this cycle
 		if !isFileReady(filePath) {
+			continue
+		}
+		stable, stableErr := w.readiness.IsStable(filePath, fileguard.StableFor)
+		if stableErr != nil || !stable {
 			continue
 		}
 
@@ -235,6 +245,7 @@ func (w *Worker) ExecuteBridge(bridge *models.AccountBridgeJob) error {
 
 		// Perform Post-Action on original source file
 		w.handlePostAction(bridge, sourceDir, filePath, fileName)
+		w.readiness.Forget(filePath)
 		transferredCount++
 
 		details := fmt.Sprintf("Transferred from @%s to @%s (Plaintext)", sourceUser.Username, targetUser.Username)

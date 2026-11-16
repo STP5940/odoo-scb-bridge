@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"odoo-scb-bridge/internal/database"
+	"odoo-scb-bridge/internal/fileguard"
 	"odoo-scb-bridge/internal/models"
 	"odoo-scb-bridge/internal/utils"
 
@@ -20,11 +21,12 @@ import (
 )
 
 type Worker struct {
-	db *database.DB
+	db        *database.DB
+	readiness *fileguard.Tracker
 }
 
 func NewWorker(db *database.DB) *Worker {
-	return &Worker{db: db}
+	return &Worker{db: db, readiness: fileguard.NewTracker()}
 }
 
 // ExecuteJob runs a single outbound job scan and push
@@ -60,6 +62,9 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 		}
 
 		fileName := info.Name()
+		if fileguard.IsTemporary(fileName) {
+			continue
+		}
 
 		// Don't process files inside archive folder if glob matched it
 		if strings.EqualFold(fileName, "archive") {
@@ -67,6 +72,10 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 		}
 		// Skip documentation / guide files (e.g. README_...)
 		if strings.HasPrefix(strings.ToUpper(fileName), "README") {
+			continue
+		}
+		stable, stableErr := w.readiness.IsStable(filePath, fileguard.StableFor)
+		if stableErr != nil || !stable {
 			continue
 		}
 
@@ -96,6 +105,10 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 			for _, cand := range candidates {
 				p := filepath.Join(job.SourceDir, cand)
 				if cInfo, err := os.Stat(p); err == nil && !cInfo.IsDir() {
+					ctrlStable, ctrlErr := w.readiness.IsStable(p, fileguard.StableFor)
+					if ctrlErr != nil || !ctrlStable {
+						continue
+					}
 					companionCtrlPath = p
 					companionCtrlName = cand
 					pairedCtrlFiles[cand] = true
@@ -222,10 +235,12 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 
 			// Post-action on companion control file
 			w.handlePostAction(job, companionCtrlPath, companionCtrlName)
+			w.readiness.Forget(companionCtrlPath)
 		}
 
 		// Perform Post-Action on original data file
 		w.handlePostAction(job, filePath, fileName)
+		w.readiness.Forget(filePath)
 		dispatchedCount++
 
 		details := fmt.Sprintf("Pushed to %s:%d/%s", job.RemoteHost, job.RemotePort, job.RemoteDir)
@@ -254,6 +269,9 @@ func (w *Worker) ExecuteJob(job *models.OutboundJob) error {
 	if job.RequireControlFile {
 		for _, filePath := range files {
 			name := filepath.Base(filePath)
+			if fileguard.IsTemporary(name) {
+				continue
+			}
 			if strings.HasSuffix(strings.ToLower(name), strings.ToLower(ctrlExt)) && !pairedCtrlFiles[name] {
 				_ = w.db.LogAudit(models.AuditLog{
 					EventType: "OUTBOUND_FILE",

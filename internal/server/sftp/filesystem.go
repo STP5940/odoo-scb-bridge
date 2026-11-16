@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"odoo-scb-bridge/internal/fileguard"
 	"odoo-scb-bridge/internal/models"
 
 	pkgsftp "github.com/pkg/sftp"
@@ -18,14 +19,15 @@ import (
 // userFilesystem exposes one account's home as its SFTP root. os.Root keeps
 // every operation inside that directory, including paths containing symlinks.
 type userFilesystem struct {
-	root  *os.Root
-	perms models.User
-	mu    sync.Mutex
-	files map[string]struct{}
+	root     *os.Root
+	rootPath string
+	perms    models.User
+	mu       sync.Mutex
+	files    map[string]struct{}
 }
 
-func newUserFilesystem(root *os.Root, user models.User) *userFilesystem {
-	return &userFilesystem{root: root, perms: user, files: make(map[string]struct{})}
+func newUserFilesystem(root *os.Root, rootPath string, user models.User) *userFilesystem {
+	return &userFilesystem{root: root, rootPath: rootPath, perms: user, files: make(map[string]struct{})}
 }
 
 func (fs *userFilesystem) markModified(name string) {
@@ -96,11 +98,28 @@ func (fs *userFilesystem) Filewrite(req *pkgsftp.Request) (io.WriterAt, error) {
 	if flags.Excl {
 		openFlags |= os.O_EXCL
 	}
+	filePath := filepath.Join(fs.rootPath, name)
+	fileguard.BeginWrite(filePath)
 	file, err := fs.root.OpenFile(name, openFlags, 0660)
 	if err == nil {
 		fs.markModified(filepath.ToSlash(name))
+		return &trackedWriter{WriterAt: file, file: file, path: filePath}, nil
 	}
+	fileguard.EndWrite(filePath)
 	return file, err
+}
+
+type trackedWriter struct {
+	io.WriterAt
+	file *os.File
+	path string
+	once sync.Once
+}
+
+func (w *trackedWriter) Close() error {
+	err := w.file.Close()
+	w.once.Do(func() { fileguard.EndWrite(w.path) })
+	return err
 }
 
 func (fs *userFilesystem) Filelist(req *pkgsftp.Request) (pkgsftp.ListerAt, error) {

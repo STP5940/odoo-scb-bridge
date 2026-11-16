@@ -4,8 +4,10 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"odoo-scb-bridge/internal/database"
+	"odoo-scb-bridge/internal/fileguard"
 	"odoo-scb-bridge/internal/models"
 )
 
@@ -40,6 +42,11 @@ func TestOutboundPairingValidation(t *testing.T) {
 	if err := os.WriteFile(dataFilePath, []byte("DATA ROW 1"), 0644); err != nil {
 		t.Fatalf("write data file: %v", err)
 	}
+	markOutboundFileStable(t, dataFilePath)
+	temporaryPath := filepath.Join(tmpDir, "partial.tmp")
+	if err := os.WriteFile(temporaryPath, []byte("partial"), 0644); err != nil {
+		t.Fatalf("write temporary file: %v", err)
+	}
 
 	if err := worker.ExecuteJob(job); err != nil {
 		t.Fatalf("ExecuteJob returned unexpected error: %v", err)
@@ -68,6 +75,7 @@ func TestOutboundPairingValidation(t *testing.T) {
 	if err := os.WriteFile(orphanCtrlPath, []byte(""), 0644); err != nil {
 		t.Fatalf("write orphan ctrl file: %v", err)
 	}
+	markOutboundFileStable(t, orphanCtrlPath)
 
 	if err := worker.ExecuteJob(job); err != nil {
 		t.Fatalf("ExecuteJob on orphan ctrl returned error: %v", err)
@@ -83,5 +91,18 @@ func TestOutboundPairingValidation(t *testing.T) {
 	}
 	if !foundOrphan {
 		t.Errorf("expected ORPHAN_CONTROL audit log for orphan control file")
+	}
+	for _, l := range logs {
+		if l.FileName == "partial.tmp" {
+			t.Errorf("temporary file should be excluded from transfer logs")
+		}
+	}
+}
+
+func markOutboundFileStable(t *testing.T, path string) {
+	t.Helper()
+	old := time.Now().Add(-fileguard.StableFor - time.Second)
+	if err := os.Chtimes(path, old, old); err != nil {
+		t.Fatalf("mark %s as stable: %v", path, err)
 	}
 }

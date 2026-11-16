@@ -290,7 +290,7 @@ func (s *Server) handleConn(conn net.Conn, sshConfig *ssh.ServerConfig) {
 			log.Printf("[SFTP] Could not open home directory for %q: %v", user.Username, err)
 			return
 		}
-		fs := newUserFilesystem(userRoot, *user)
+		fs := newUserFilesystem(userRoot, userRootPath, *user)
 		server := sftp.NewRequestServer(channel, fs.handlers(), sftp.WithStartDirectory("/"))
 		serveErr := server.Serve()
 		_ = server.Close()

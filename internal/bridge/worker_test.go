@@ -4,8 +4,10 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"odoo-scb-bridge/internal/database"
+	"odoo-scb-bridge/internal/fileguard"
 	"odoo-scb-bridge/internal/models"
 	"odoo-scb-bridge/internal/utils"
 )
@@ -58,6 +60,7 @@ func TestAccountBridgePlaintext(t *testing.T) {
 	if err := os.WriteFile(testFilePath, []byte(testData), 0644); err != nil {
 		t.Fatalf("Failed to write test file: %v", err)
 	}
+	markFileStable(t, testFilePath)
 
 	// Configure Bridge Job (Plaintext, delete post-action)
 	job := &models.AccountBridgeJob{
@@ -143,6 +146,7 @@ func TestAccountBridgePGPEncryption(t *testing.T) {
 	testFilePath := filepath.Join(odooFolder, "order_999.txt")
 	testData := "CONFIDENTIAL_PAYMENT_PAYLOAD_999"
 	_ = os.WriteFile(testFilePath, []byte(testData), 0644)
+	markFileStable(t, testFilePath)
 
 	job := &models.AccountBridgeJob{
 		Name:                  "Odoo to PTVN PGP Bridge",
@@ -250,6 +254,11 @@ func TestAccountBridgeSkipsReadmeAndArchive(t *testing.T) {
 	// Create real file to be transferred
 	demoPath := filepath.Join(sourceDir, "Demo.txt")
 	_ = os.WriteFile(demoPath, []byte("Demo content"), 0644)
+	markFileStable(t, demoPath)
+	temporaryPath := filepath.Join(sourceDir, "upload.tmp")
+	_ = os.WriteFile(temporaryPath, []byte("partial"), 0644)
+	pendingPath := filepath.Join(sourceDir, "still_uploading.txt")
+	_ = os.WriteFile(pendingPath, []byte("partial"), 0644)
 
 	job := &models.AccountBridgeJob{
 		Name:            "Odoo DEV to PTVN DEV",
@@ -291,5 +300,29 @@ func TestAccountBridgeSkipsReadmeAndArchive(t *testing.T) {
 	// 3. Demo.txt should be moved to source archive
 	if _, err := os.Stat(filepath.Join(archiveDir, "Demo.txt")); err != nil {
 		t.Fatalf("Demo.txt should have been moved to archive folder: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(targetDir, "upload.tmp")); !os.IsNotExist(err) {
+		t.Fatalf("temporary file should not have been transferred")
+	}
+	if _, err := os.Stat(filepath.Join(targetDir, "still_uploading.txt")); !os.IsNotExist(err) {
+		t.Fatalf("recent file should wait until stable before transfer")
+	}
+	if _, err := os.Stat(pendingPath); err != nil {
+		t.Fatalf("recent source file should remain in place while waiting: %v", err)
+	}
+	markFileStable(t, pendingPath)
+	if err := worker.ExecuteBridge(savedBridge); err != nil {
+		t.Fatalf("ExecuteBridge retry failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(targetDir, "still_uploading.txt")); err != nil {
+		t.Fatalf("file should transfer after it becomes stable: %v", err)
+	}
+}
+
+func markFileStable(t *testing.T, path string) {
+	t.Helper()
+	old := time.Now().Add(-fileguard.StableFor - time.Second)
+	if err := os.Chtimes(path, old, old); err != nil {
+		t.Fatalf("mark %s as stable: %v", path, err)
 	}
 }
