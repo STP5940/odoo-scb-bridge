@@ -7,7 +7,7 @@
 
 [Setup]
 AppName=Odoo SCB Bridge Service
-AppVersion=0.1.93
+AppVersion=0.2.9
 DefaultDirName={autopf}\OdooSCBBridge
 DefaultGroupName=Odoo SCB Bridge
 OutputDir={#OutputDir}
@@ -24,12 +24,19 @@ CloseApplications=no
 [Files]
 Source: "{#SourceDir}\bridge_service.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist_electron\win-unpacked\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "third_party\jre\*"; DestDir: "{app}\jre"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
+Source: "third_party\scb_hash\*"; DestDir: "{commonappdata}\OdooSCBBridge\scb_hash"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Dirs]
 Name: "{app}\data"; Permissions: users-modify
 Name: "{app}\data\inbound"; Permissions: users-modify
 Name: "{app}\data\temp"; Permissions: users-modify
 Name: "{app}\data\outbound"; Permissions: users-modify
+Name: "{commonappdata}\OdooSCBBridge"; Permissions: users-modify
+Name: "{commonappdata}\OdooSCBBridge\scb_hash"; Permissions: users-modify
+Name: "{commonappdata}\OdooSCBBridge\hash_work"; Permissions: users-modify
+Name: "{commonappdata}\OdooSCBBridge\keys"; Permissions: users-modify
+Name: "{commonappdata}\OdooSCBBridge\reports"; Permissions: users-modify
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

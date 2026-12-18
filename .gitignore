@@ -35,3 +35,8 @@ Desktop.ini
 tools/
 .cache/
 *.asc
+*.gpg
+*.pem
+
+third_party/jre/
+third_party/scb_hash/config/*#CH*
