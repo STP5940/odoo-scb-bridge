@@ -136,7 +136,7 @@ window.APP_LANGUAGE_PAIRS = [
     "UNKNOWN"
   ],
   [
-    "ว่าง",
+    "พร้อมทำงาน",
     "IDLE"
   ],
   [

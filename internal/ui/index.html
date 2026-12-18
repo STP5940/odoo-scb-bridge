@@ -290,7 +290,7 @@
         <i class="fa-solid fa-bolt text-dark-950 text-[10px] font-black"></i>
       </div>
       <span class="font-semibold tracking-wide text-slate-200 text-[12px]">Odoo SCB Bridge</span>
-      <span class="text-[9px] font-mono font-medium text-slate-400 bg-dark-800/80 px-1.5 py-0.5 rounded border border-white/5">Studio v0.1.93</span>
+      <span class="text-[9px] font-mono font-medium text-slate-400 bg-dark-800/80 px-1.5 py-0.5 rounded border border-white/5">Studio v0.2.9</span>
     </div>
     <div class="titlebar-nodrag flex items-center space-x-1">
       <button onclick="window.electronAPI ? window.electronAPI.minimize() : null" title="ย่อหน้าต่าง" class="app-btn app-btn-quiet w-8 h-7 rounded flex items-center justify-center">
@@ -315,7 +315,7 @@
       <div>
         <div class="flex items-center space-x-2">
           <span class="font-bold text-sm tracking-tight text-white">Odoo SCB Bridge</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-brand-400 border border-emerald-500/20 font-mono">CORE v0.1.93</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-brand-400 border border-emerald-500/20 font-mono">CORE v0.2.9</span>
         </div>
         <p class="text-[11px] text-slate-400 font-normal">Automated Financial SFTP/FTPS Gateway & Microservice</p>
       </div>
@@ -339,7 +339,7 @@
         <span>Activation Required</span>
       </button>
 
-      <button id="btn-lock-app-header" onclick="lockApp()" class="app-btn app-btn-secondary hidden w-9 h-8 rounded-lg items-center justify-center text-xs" title="Lock application" aria-label="Lock application" type="button">
+      <button id="btn-lock-app-header" onclick="lockApp()" class="app-btn app-btn-secondary hidden w-9 h-8 rounded-lg items-center justify-center text-xs" title="ล็อกแอปพลิเคชัน" aria-label="ล็อกแอปพลิเคชัน" type="button">
         <i id="lock-app-header-icon" class="fa-solid fa-lock" aria-hidden="true"></i>
       </button>
 
@@ -530,7 +530,7 @@
           <i class="fa-brands fa-golang text-accent-cyan text-sm"></i>
           <span>Go Microservice</span>
         </div>
-        <span class="font-mono text-[10px] text-slate-400">v0.1.93</span>
+        <span class="font-mono text-[10px] text-slate-400">v0.2.9</span>
       </div>
     </aside>
 
@@ -543,7 +543,7 @@
         <!-- Header Title Banner -->
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-xl font-bold text-white tracking-tight">System Overview & Metric Cards</h2>
+            <h2 class="text-xl font-bold text-white tracking-tight">ภาพรวมระบบ (System Overview)</h2>
             <p class="text-xs text-slate-400 mt-0.5">ภาพรวมระบบ การเชื่อมต่อ และสถิติการรับ-ส่งข้อมูลล่าสุด</p>
           </div>
         </div>
@@ -856,12 +856,24 @@
                 <input type="text" id="pull-job-user" placeholder="username" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1.5">Remote Password</label>
-                <input type="password" id="pull-job-pass" placeholder="Password" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Remote Password <span class="text-slate-500 font-normal">(เว้นว่างถ้าใช้ SSH Key)</span></label>
+                <input type="password" id="pull-job-pass" placeholder="Password (หรือเว้นว่างสำหรับ SCB CTFS)" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">โฟลเดอร์ต้นทาง (Remote Path)</label>
-                <input type="text" id="pull-job-remote-dir" placeholder="/remote/inbound/path" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+                <input type="text" id="pull-job-remote-dir" placeholder="/inbound/payment_return_file/" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+            </div>
+
+            <!-- Remote SFTP SSH Key Auth (SCB CTFS) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">SSH Private Key (PEM หรือ Path ไฟล์ Key — สำหรับ SCB sFTP)</label>
+                <textarea id="pull-job-ssh-key" rows="2" placeholder="-----BEGIN OPENSSH PRIVATE KEY----- หรือ C:\ProgramData\OdooSCBBridge\keys\scb_sftp.pem" class="w-full glass-input rounded-xl p-2.5 text-[11px] font-mono text-white"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">SSH Key Passphrase (ถ้ามี)</label>
+                <input type="password" id="pull-job-ssh-passphrase" placeholder="Passphrase" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
               </div>
             </div>
 
@@ -896,11 +908,14 @@
 
             <!-- Inbound Pairing & PGP Decryption Settings -->
             <div class="rounded-xl border border-white/10 bg-dark-900/60 p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <label for="pull-job-require-ctrl" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer">
-                  <input id="pull-job-require-ctrl" type="checkbox" checked class="h-4 w-4 accent-brand-500">
-                  <span>รอให้พบไฟล์ควบคุม (.ctrl) ก่อนจึงเริ่มดาวน์โหลด</span>
-                </label>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <label for="pull-job-require-ctrl" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer">
+                    <input id="pull-job-require-ctrl" type="checkbox" checked class="h-4 w-4 accent-brand-500">
+                    <span>รอให้พบไฟล์ควบคุม (.ctrl) ก่อนจึงเริ่มดาวน์โหลด</span>
+                  </label>
+                  <input type="text" id="pull-job-ctrl-ext" value=".ctrl" placeholder=".ctrl" title="นามสกุลไฟล์ควบคุม" class="w-20 glass-input rounded-lg px-2 py-1 text-xs font-mono text-white">
+                </div>
                 <label for="pull-job-decrypt-enabled" class="inline-flex items-center gap-2 text-xs font-semibold text-accent-cyan cursor-pointer">
                   <input id="pull-job-decrypt-enabled" type="checkbox" onchange="togglePullJobPGPPanel()" class="h-4 w-4 accent-cyan-500">
                   <span>ถอดรหัส PGP อัตโนมัติ (Auto Decrypt .gpg -> Plaintext)</span>
@@ -1298,14 +1313,20 @@
             </div>
           </div>
           <p id="job-source-helper" class="text-[11px] text-slate-500 -mt-2">เส้นทางอ้างอิงจากรูทโฟลเดอร์ของผู้ใช้ (เช่น / หรือ /to_scb) · บัญชีปลายทาง (Remote Username) ตั้งค่าแยกต่างหาก</p>
-          <!-- Control File Pairing Section -->
+          <!-- Control File Pairing & Auto-Generation Section -->
           <div class="rounded-xl border border-white/10 bg-dark-900/60 p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <label for="job-require-ctrl" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer">
-                <input id="job-require-ctrl" type="checkbox" onchange="toggleOutboundCtrlOptions()" class="h-4 w-4 accent-brand-500">
-                <span>ตรวจสอบคู่ไฟล์ควบคุมก่อนส่ง (Require Companion Control File: e.g. .ctrl)</span>
-              </label>
-              <span class="text-[11px] text-slate-400">ป้องกันการส่งไฟล์ไม่สมบูรณ์ (Control File Verification)</span>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-5">
+                <label for="job-auto-gen-ctrl" class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-300 cursor-pointer">
+                  <input id="job-auto-gen-ctrl" type="checkbox" onchange="toggleOutboundCtrlOptions()" class="h-4 w-4 accent-emerald-500">
+                  <span>สร้างและส่งไฟล์ .ctrl อัตโนมัติหลังอัปโหลด (SCB BRD v1.5)</span>
+                </label>
+                <label for="job-require-ctrl" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer">
+                  <input id="job-require-ctrl" type="checkbox" onchange="toggleOutboundCtrlOptions()" class="h-4 w-4 accent-brand-500">
+                  <span>รอคู่ไฟล์ควบคุมจากต้นทาง (Require Companion .ctrl)</span>
+                </label>
+              </div>
+              <span class="text-[11px] text-slate-400">ส่งไฟล์ข้อมูลก่อน 100% แล้วค่อยส่งไฟล์ .ctrl</span>
             </div>
             <div id="job-ctrl-options" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-dark-800">
               <div>
@@ -1317,6 +1338,68 @@
                   <input id="job-strict-order" type="checkbox" checked class="h-4 w-4 accent-brand-500">
                   <span>ส่งไฟล์ข้อมูลหลักก่อนจนสำเร็จ 100% แล้วจึงส่งไฟล์ควบคุมตามไป (Strict Ordering)</span>
                 </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- SCB Hash & Format Validation (SCBBCMHash.jar) -->
+          <div class="rounded-xl border border-amber-500/20 bg-dark-900/60 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="job-scb-hash-enabled" class="inline-flex items-center gap-2 text-xs font-semibold text-amber-300 cursor-pointer">
+                <input id="job-scb-hash-enabled" type="checkbox" onchange="toggleJobSCBHashPanel()" class="h-4 w-4 accent-amber-500">
+                <span>ตรวจสอบ Format และแทรก Hash ด้วย SCBBCMHash.jar ก่อนเข้ารหัส PGP</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="scb-hash-env-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-dark-800 text-slate-400">กำลังตรวจสอบ Java/JAR...</span>
+                <button type="button" id="btn-test-scb-hash-quick" onclick="runSCBHashQuickTest()" class="app-btn app-btn-secondary px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1.5" title="ทดสอบรัน Java + SCBBCMHash.jar (Dry-Run ไม่ส่งไฟล์)">
+                  <i class="fa-solid fa-flask"></i>
+                  <span>ทดสอบ Java/JAR</span>
+                </button>
+                <button type="button" id="btn-test-scb-hash-file" onclick="document.getElementById('scb-hash-test-file-input').click()" class="app-btn app-btn-secondary px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1.5" title="เลือกไฟล์ .txt เพื่อทดสอบตรวจ Format และสร้าง SHA-1 ด้วย SCBBCMHash.jar (ไม่ส่งไปธนาคาร)">
+                  <i class="fa-solid fa-file-circle-check"></i>
+                  <span>ทดสอบไฟล์ .txt</span>
+                </button>
+                <input id="scb-hash-test-file-input" type="file" accept=".txt,text/plain" class="hidden" onchange="runSCBHashFileTest(this)">
+              </div>
+            </div>
+            <div id="scb-hash-test-result" class="hidden rounded-xl p-3 text-xs font-mono border"></div>
+            <div id="job-scb-hash-panel" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-dark-800">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">โหมด SCBBCMHash</label>
+                <select id="job-scb-hash-mode" class="w-full glass-input rounded-xl p-2.5 text-xs text-white">
+                  <option value="payment">Payment (DCP / MCL / BNT / Cheque)</option>
+                  <option value="promptpay">Transfer PromptPay</option>
+                  <option value="sha1only">Outward Remittance (SHA1Only)</option>
+                  <option value="preregister">Pre Register</option>
+                  <option value="directdebit">Direct Debit</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">โฟลเดอร์เก็บไฟล์รายงาน PDF (เว้นว่าง = &lt;source&gt;\reports)</label>
+                <input type="text" id="job-scb-hash-report-dir" placeholder="เช่น C:\ProgramData\OdooSCBBridge\reports" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+              <div class="flex items-center pt-5">
+                <label for="job-scb-hash-full-report" class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <input id="job-scb-hash-full-report" type="checkbox" class="h-4 w-4 accent-amber-500">
+                  <span>Export Full Report (Payment Invoice + WHT Summary)</span>
+                </label>
+              </div>
+            </div>
+            <!-- Optional SCB BRD v1.5 Auto-Rename (disabled by default) -->
+            <div class="pt-2 border-t border-dark-800 space-y-2.5">
+              <label for="job-scb-auto-rename" class="inline-flex items-center gap-2 text-xs font-medium text-slate-300 cursor-pointer">
+                <input id="job-scb-auto-rename" type="checkbox" onchange="toggleJobSCBRenamePanel()" class="h-4 w-4 accent-amber-500">
+                <span>เปลี่ยนชื่อไฟล์เป็นรูปแบบ SCB BRD v1.5 อัตโนมัติ (ปิดไว้เป็นค่าเริ่มต้น — ใช้ชื่อเดิมจาก Odoo)</span>
+              </label>
+              <div id="job-scb-rename-panel" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1.5">Corp Group</label>
+                  <input type="text" id="job-scb-corp-group" placeholder="เช่น SampleGroup" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1.5">SCB Corp ID</label>
+                  <input type="text" id="job-scb-corp-id" placeholder="เช่น Demo001 หรือ 1039" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+                </div>
               </div>
             </div>
           </div>
@@ -1356,7 +1439,19 @@
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-300 mb-1.5">โฟลเดอร์ปลายทาง (Remote Path)</label>
-              <input type="text" id="job-remote-dir" value="/upload" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              <input type="text" id="job-remote-dir" value="/outbound/payment_transaction/" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+            </div>
+          </div>
+
+          <!-- Remote SFTP SSH Key Auth (SCB CTFS) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">SSH Private Key (PEM หรือ Path ไฟล์ Key — SCB CTFS ใช้ SSH Key แทน Password)</label>
+              <textarea id="job-ssh-key" rows="2" placeholder="-----BEGIN OPENSSH PRIVATE KEY----- หรือ C:\ProgramData\OdooSCBBridge\keys\scb_sftp.pem" class="w-full glass-input rounded-xl p-2.5 text-[11px] font-mono text-white"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">SSH Key Passphrase (ถ้ามี)</label>
+              <input type="password" id="job-ssh-passphrase" placeholder="Passphrase" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
             </div>
           </div>
 
@@ -1605,9 +1700,9 @@
             <h2 id="job-logs-title" class="text-xl font-bold text-white tracking-tight">ประวัติการทำงาน</h2>
             <p id="job-logs-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
           </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="navigateBackFromJobLogs()" class="app-btn app-btn-secondary px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-arrow-left mr-1.5"></i><span id="job-logs-back-label">กลับ</span></button>
-            <button type="button" onclick="loadJobLogsUnified()" class="app-btn app-btn-secondary px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-rotate-right mr-1.5"></i><span id="job-logs-refresh-label">รีเฟรช</span></button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="navigateBackFromJobLogs()" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span id="job-logs-back-label">กลับ</span></button>
+            <button type="button" onclick="loadJobLogsUnified()" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span id="job-logs-refresh-label">รีเฟรช</span></button>
           </div>
         </div>
         <div class="glass-card rounded-2xl p-6 overflow-hidden">
@@ -1716,6 +1811,17 @@
             <span class="shrink-0 inline-flex items-center gap-2 text-xs font-semibold text-slate-300 group-hover:text-white"><span>จัดการ</span><i class="fa-solid fa-chevron-right text-[10px]"></i></span>
           </button>
 
+          <button type="button" onclick="openSettingsSubpage('mcp')" class="glass-card rounded-2xl p-6 xl:col-span-2 flex items-center justify-between gap-4 text-left hover:border-purple-400/30 transition group">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-10 h-10 rounded-xl bg-purple-500/10 text-accent-purple flex items-center justify-center shrink-0"><i class="fa-solid fa-robot"></i></span>
+              <span class="min-w-0">
+                <span class="block font-bold text-white">AI / Remote MCP Server & Token Manager</span>
+                <span class="block text-xs text-slate-400 mt-0.5">เปิด-ปิด MCP Server ผ่าน Tailscale และสร้าง/เพิกถอน Token สำหรับเชื่อมต่อ AI อย่างปลอดภัย</span>
+              </span>
+            </div>
+            <span class="shrink-0 inline-flex items-center gap-2 text-xs font-semibold text-slate-300 group-hover:text-white"><span>จัดการ</span><i class="fa-solid fa-chevron-right text-[10px]"></i></span>
+          </button>
+
           <section class="glass-card rounded-2xl p-6 xl:col-span-2 border border-emerald-500/20">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div class="flex items-center gap-3">
@@ -1759,13 +1865,13 @@
               <p class="text-xs text-slate-400 mt-0.5">ตั้งค่าการเข้าถึงและจัดการกฎ IP</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <button type="button" onclick="loadSFTPSecurity(true)" title="รีเฟรชข้อมูล" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs">
-                <i class="fa-solid fa-rotate-right"></i>
-                <span>รีเฟรช</span>
-              </button>
-              <button type="button" onclick="showSettingsHome()" class="app-btn app-btn-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs">
+              <button type="button" onclick="showSettingsHome()" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs">
                 <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 <span>กลับไปหน้าตั้งค่า</span>
+              </button>
+              <button type="button" onclick="loadSFTPSecurity(true)" title="รีเฟรชข้อมูล" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs">
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                <span>รีเฟรช</span>
               </button>
             </div>
           </div>
@@ -1834,6 +1940,218 @@
                   <tbody id="sftp-ip-rules-table" class="divide-y divide-dark-800/60"><tr><td colspan="4" class="p-4 text-center text-slate-500">กำลังโหลด...</td></tr></tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MCP Server & Token Manager Subpage -->
+        <div id="settings-mcp-view" class="hidden space-y-6">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <h2 class="text-xl font-bold text-white tracking-tight">เชื่อมต่อ AI / Remote MCP Server</h2>
+                  <span id="mcp-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-dark-800 text-slate-400">หยุดทำงาน</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">เชื่อมต่อ AI ผ่าน Tailscale แบบปลอดภัย (ซ่อน Secret อัตโนมัติ, เก็บเฉพาะ Hash SHA-256 ของ Token)</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="showSettingsHome()" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                <span>กลับไปหน้าตั้งค่า</span>
+              </button>
+              <button type="button" onclick="loadMCPSettingsAndTokens(true)" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs">
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                <span>รีเฟรช</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MCP Server Configuration -->
+          <div class="glass-card rounded-2xl p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-dark-800">
+              <label for="mcp-enabled" class="inline-flex items-center gap-2.5 text-sm font-semibold text-white cursor-pointer">
+                <input id="mcp-enabled" type="checkbox" class="h-4 w-4 accent-purple-500">
+                <span>เปิดใช้งาน Embedded MCP Server</span>
+              </label>
+              <div id="mcp-tailscale-chips" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">ที่อยู่เชื่อมต่อ (Listen Address — แนะนำ IP Tailscale เช่น 100.x.y.z:9528)</label>
+                <input id="mcp-listen-addr" type="text" value="127.0.0.1:9528" placeholder="100.x.y.z:9528" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">วง IP ที่อนุญาต (Allowed CIDRs — ค่าเริ่มต้น: เครื่องนี้ + วง Tailscale)</label>
+                <input id="mcp-allowed-cidrs" type="text" value="127.0.0.1/32,::1/128,100.64.0.0/10" class="w-full glass-input rounded-xl p-2.5 text-xs font-mono text-white">
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p id="mcp-last-error" class="text-xs text-rose-400"></p>
+              <button type="button" onclick="saveMCPSettings()" class="app-btn app-btn-primary px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>บันทึกและเริ่ม/หยุด MCP Server</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MCP Token Manager -->
+          <div class="glass-card rounded-2xl p-6 space-y-5">
+            <div class="flex items-center justify-between pb-3 border-b border-dark-800">
+              <div>
+                <h3 class="font-bold text-white text-sm">จัดการ MCP Access Tokens</h3>
+                <p class="text-xs text-slate-400 mt-0.5">สร้าง Token แยกตามอุปกรณ์ และสามารถกดปิดหรือลบเพิกถอนสิทธิ์ได้ทันที</p>
+              </div>
+            </div>
+
+            <!-- Create Token Row -->
+            <div class="p-4 rounded-xl bg-dark-950/50 border border-white/5 space-y-3">
+              <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3 items-center">
+                <input id="mcp-token-name" type="text" placeholder="ชื่อ Token เช่น Laptop Antigravity" class="glass-input rounded-xl p-2.5 text-xs text-white">
+                <label for="mcp-token-allow-actions" class="inline-flex items-center gap-2 text-xs text-amber-300 cursor-pointer whitespace-nowrap px-2">
+                  <input id="mcp-token-allow-actions" type="checkbox" class="h-4 w-4 accent-amber-500">
+                  <span>อนุญาตสั่งรัน Job / ปลดบล็อก IP (ไม่ติ๊ก = Read-Only)</span>
+                </label>
+                <button type="button" onclick="createMCPToken()" class="app-btn app-btn-primary px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 whitespace-nowrap">
+                  <i class="fa-solid fa-key"></i>
+                  <span>สร้าง Token ใหม่</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- One-Time Token Reveal Banner -->
+            <div id="mcp-new-token-box" class="hidden rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-emerald-300 text-xs font-bold">
+                  <i class="fa-solid fa-circle-check"></i>
+                  <span>สร้าง Token สำเร็จ! กรุณาคัดลอกเก็บไว้ตอนนี้ (ระบบจะแสดงเพียงครั้งเดียวและเก็บเฉพาะ SHA-256 Hash)</span>
+                </div>
+                <button type="button" onclick="document.getElementById('mcp-new-token-box').classList.add('hidden')" class="text-slate-400 hover:text-white text-xs px-2 py-1"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+              <div class="space-y-2">
+                <div class="flex items-center gap-2">
+                  <input id="mcp-new-token-plain" type="text" readonly class="flex-1 glass-input rounded-lg p-2 text-xs font-mono text-emerald-300 select-all">
+                  <button type="button" onclick="copyTextField('mcp-new-token-plain', 'คัดลอก Bearer Token แล้ว')" class="app-btn app-btn-secondary px-3 py-2 rounded-lg text-xs shrink-0"><i class="fa-solid fa-copy mr-1"></i>คัดลอก Token</button>
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-[11px] text-slate-300 font-semibold">ตัวอย่าง Config JSON สำหรับวางใน AI Client (Antigravity / Claude / Cursor):</span>
+                    <button type="button" onclick="copyTextField('mcp-new-token-json', 'คัดลอก JSON Config แล้ว')" class="text-[11px] text-accent-cyan hover:underline"><i class="fa-solid fa-copy mr-1"></i>คัดลอก JSON</button>
+                  </div>
+                  <textarea id="mcp-new-token-json" rows="8" readonly class="w-full glass-input rounded-lg p-2.5 text-[11px] font-mono text-slate-200 select-all"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tokens Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-dark-950/70 text-slate-400">
+                  <tr>
+                    <th class="py-2 px-3">ชื่อ Token <span class="text-[10px] font-normal text-slate-500">(คลิกเพื่อดู Logs)</span></th>
+                    <th class="py-2 px-3">Prefix</th>
+                    <th class="py-2 px-3">สิทธิ์</th>
+                    <th class="py-2 px-3">สถานะ</th>
+                    <th class="py-2 px-3">ใช้งานล่าสุด</th>
+                    <th class="py-2 px-3 text-right">การจัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="mcp-tokens-table" class="divide-y divide-dark-800/60">
+                  <tr><td colspan="6" class="p-4 text-center text-slate-500">กำลังโหลด...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- MCP Token Activity Logs Subpage -->
+        <div id="settings-mcp-logs-view" class="hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-xl font-bold text-white tracking-tight">บันทึกการใช้งาน MCP: <span id="mcp-logs-token-title" class="text-accent-cyan">-</span></h2>
+                <span id="mcp-logs-token-prefix" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-dark-800 text-slate-300 border border-white/10"></span>
+                <span id="mcp-logs-token-perm"></span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">บันทึกประวัติการเชื่อมต่อและการเรียกใช้คำสั่งของ AI ผ่าน Token นี้จากฐานข้อมูล SQLite</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onclick="closeMCPTokenLogs()" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                <span>กลับไปหน้า MCP</span>
+              </button>
+              <div class="relative">
+                <i class="fa-solid fa-filter absolute left-3 top-2.5 text-slate-500 text-xs"></i>
+                <select id="mcp-log-filter" onchange="changeMCPLogFilter()" class="glass-input rounded-xl pl-8 pr-4 py-2 text-xs text-white">
+                  <option value="">ทั้งหมด (All MCP Events)</option>
+                  <option value="MCP_TOOL">เรียกดูข้อมูล (MCP_TOOL)</option>
+                  <option value="MCP_ACTION">สั่งดำเนินการ (MCP_ACTION)</option>
+                  <option value="MCP_CONNECT">การเชื่อมต่อ (MCP_CONNECT)</option>
+                  <option value="MCP_SECURITY">จัดการ Token (MCP_SECURITY)</option>
+                  <option value="MCP_AUTH">ยืนยันตัวตนไม่ผ่าน (MCP_AUTH)</option>
+                </select>
+              </div>
+              <button type="button" onclick="loadMCPTokenLogs(true)" class="app-btn app-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs">
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                <span>รีเฟรช</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-6 overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-2">
+                <label for="mcp-logs-page-size" class="text-xs text-slate-400">แสดง</label>
+                <select id="mcp-logs-page-size" onchange="changeMCPLogsPageSize()" class="glass-input rounded-lg px-2.5 py-2 text-xs text-white" aria-label="จำนวนรายการต่อหน้า">
+                  <option value="10" selected>10 รายการ</option>
+                  <option value="25">25 รายการ</option>
+                  <option value="50">50 รายการ</option>
+                  <option value="100">100 รายการ</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="mcp-log-search-column" onchange="changeMCPLogFilter()" class="glass-input rounded-xl px-3 py-2 text-xs text-white" aria-label="เลือกคอลัมน์ค้นหา">
+                  <option value="all">ทุกคอลัมน์</option>
+                  <option value="timestamp">วัน/เวลา</option>
+                  <option value="event_type">ประเภทเหตุการณ์</option>
+                  <option value="tool">เครื่องมือ / คำสั่ง</option>
+                  <option value="user_ip">Token / IP</option>
+                  <option value="details">รายละเอียด / พารามิเตอร์</option>
+                  <option value="status">สถานะ</option>
+                </select>
+                <div class="relative">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500 text-xs"></i>
+                  <input id="mcp-log-search" type="text" oninput="onMCPLogSearchInput()" onkeydown="if(event.key==='Enter') changeMCPLogFilter()" placeholder="ค้นหาข้อมูลในตาราง..." aria-label="ค้นหาข้อมูลในตาราง" class="glass-input rounded-xl pl-8 pr-3 py-2 text-xs text-white w-48 sm:w-56">
+                </div>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[980px] table-fixed text-left text-xs">
+                <colgroup><col style="width:15%"><col style="width:13%"><col style="width:17%"><col style="width:17%"><col style="width:28%"><col style="width:10%"></colgroup>
+                <thead class="bg-dark-950/70 text-slate-400 font-semibold border-b border-dark-800">
+                  <tr>
+                    <th class="py-2 px-3">วัน/เวลา</th>
+                    <th class="py-2 px-3">ประเภทเหตุการณ์</th>
+                    <th class="py-2 px-3">เครื่องมือ / คำสั่ง (Tool)</th>
+                    <th class="py-2 px-3">Token / IP</th>
+                    <th class="py-2 px-3">รายละเอียด / พารามิเตอร์</th>
+                    <th class="py-2 px-3">สถานะ</th>
+                  </tr>
+                </thead>
+                <tbody id="mcp-logs-table" class="divide-y divide-dark-800/60 font-mono text-[11px]">
+                  <tr><td colspan="6" class="p-6 text-center text-slate-500">กำลังโหลดประวัติการใช้งาน MCP...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-1">
+            <p id="mcp-logs-pagination-info" class="text-xs text-slate-400" aria-live="polite">กำลังโหลดรายการ...</p>
+            <div class="flex flex-wrap items-center justify-end gap-3">
+              <nav id="mcp-logs-pagination-pages" aria-label="เลือกหน้าบันทึก MCP" class="flex flex-nowrap items-center gap-1 shrink-0"></nav>
             </div>
           </div>
         </div>
@@ -3202,7 +3520,7 @@
       if (tab === 'inbound' && appUnlocked && isActivated) { loadInbound(); loadUsers(); }
       if (tab === 'inbound-pull' && appUnlocked && isActivated) { loadPullJobs(); }
       if (tab === 'account-bridge' && appUnlocked && isActivated) { loadAccountBridges(); populateBridgeUserDropdowns(); }
-      if (tab === 'outbound' && appUnlocked && isActivated) loadOutboundSourceOptions();
+      if (tab === 'outbound' && appUnlocked && isActivated) { loadOutboundSourceOptions(); refreshSCBHashEnvStatus(); }
       if (tab === 'settings') showSettingsHome();
 
       // Scroll to top of main container when tab switches
@@ -3220,30 +3538,357 @@
         return;
       }
       if (isSettingsSubpageOpen('sftp-security')) await loadSFTPSecurity();
+      if (isSettingsSubpageOpen('mcp')) await loadMCPSettingsAndTokens();
       await Promise.all([loadInbound(), loadUsers(), loadJobs(), loadLogs()]);
       showToast('รีเฟรชข้อมูลล่าสุดสำเร็จ', 'info');
     }
 
     function isSettingsSubpageOpen(page) {
-      return page === 'sftp-security'
-        && !document.getElementById('tab-settings')?.classList.contains('hidden')
-        && !document.getElementById('settings-sftp-security-view')?.classList.contains('hidden');
+      if (document.getElementById('tab-settings')?.classList.contains('hidden')) return false;
+      if (page === 'sftp-security') return !document.getElementById('settings-sftp-security-view')?.classList.contains('hidden');
+      if (page === 'mcp') return !document.getElementById('settings-mcp-view')?.classList.contains('hidden');
+      if (page === 'mcp-logs') return !document.getElementById('settings-mcp-logs-view')?.classList.contains('hidden');
+      return false;
     }
 
     function showSettingsHome() {
       document.getElementById('settings-home-view')?.classList.remove('hidden');
       document.getElementById('settings-sftp-security-view')?.classList.add('hidden');
+      document.getElementById('settings-mcp-view')?.classList.add('hidden');
+      document.getElementById('settings-mcp-logs-view')?.classList.add('hidden');
       const scrollArea = document.getElementById('main-scroll-area');
       if (scrollArea) scrollArea.scrollTop = 0;
     }
 
     function openSettingsSubpage(page) {
-      if (page !== 'sftp-security') return;
+      if (page !== 'sftp-security' && page !== 'mcp' && page !== 'mcp-logs') return;
       document.getElementById('settings-home-view')?.classList.add('hidden');
-      document.getElementById('settings-sftp-security-view')?.classList.remove('hidden');
-      if (appUnlocked && isActivated) loadSFTPSecurity();
+      document.getElementById('settings-sftp-security-view')?.classList.toggle('hidden', page !== 'sftp-security');
+      document.getElementById('settings-mcp-view')?.classList.toggle('hidden', page !== 'mcp');
+      document.getElementById('settings-mcp-logs-view')?.classList.toggle('hidden', page !== 'mcp-logs');
+      if (appUnlocked && isActivated) {
+        if (page === 'sftp-security') loadSFTPSecurity();
+        if (page === 'mcp') loadMCPSettingsAndTokens();
+      }
       const scrollArea = document.getElementById('main-scroll-area');
       if (scrollArea) scrollArea.scrollTop = 0;
+    }
+
+    async function loadMCPSettingsAndTokens(notify = false) {
+      try {
+        const [setRes, tokRes] = await Promise.all([
+          fetch(`${API_BASE}/mcp/settings`),
+          fetch(`${API_BASE}/mcp/tokens`)
+        ]);
+        if (setRes.ok) {
+          const st = await setRes.json();
+          document.getElementById('mcp-enabled').checked = Boolean(st.enabled);
+          document.getElementById('mcp-listen-addr').value = st.listen_addr || '127.0.0.1:9528';
+          document.getElementById('mcp-allowed-cidrs').value = st.allowed_cidrs || '127.0.0.1/32,::1/128,100.64.0.0/10';
+          const pill = document.getElementById('mcp-status-pill');
+          if (pill) {
+            pill.innerText = st.running
+              ? (currentLanguage === 'en' ? 'RUNNING' : 'กำลังทำงาน')
+              : (currentLanguage === 'en' ? 'STOPPED' : 'หยุดทำงาน');
+            pill.className = st.running
+              ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+              : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-dark-800 text-slate-400';
+          }
+          const errEl = document.getElementById('mcp-last-error');
+          if (errEl) errEl.innerText = st.last_error || '';
+
+          const chips = document.getElementById('mcp-tailscale-chips');
+          if (chips) {
+            const tsIPs = Array.isArray(st.tailscale_ips) ? st.tailscale_ips : [];
+            if (tsIPs.length > 0) {
+              chips.innerHTML = tsIPs.map(ip =>
+                `<button type="button" onclick="document.getElementById('mcp-listen-addr').value='${escapeHTML(ip)}:9528'" class="text-[11px] px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-300 border border-purple-500/30 hover:bg-purple-500/25 transition"><i class="fa-solid fa-bolt mr-1"></i>ใช้ Tailscale IP: ${escapeHTML(ip)}:9528</button>`
+              ).join('');
+            } else {
+              chips.innerHTML = '<span class="text-[11px] text-slate-500">ไม่พบ Tailscale IP (100.x.y.z) บนเครื่องนี้</span>';
+            }
+          }
+        }
+        if (tokRes.ok) {
+          const tokens = await tokRes.json();
+          renderMCPTokensTable(Array.isArray(tokens) ? tokens : []);
+        }
+        if (notify) showToast('รีเฟรชข้อมูล MCP Server แล้ว', 'info');
+      } catch (e) {
+        showToast('โหลดข้อมูล MCP ไม่สำเร็จ: ' + (e.message || ''), 'error');
+      }
+    }
+
+    let mcpTokensCache = [];
+    let mcpLogsSelectedToken = null;
+    let mcpLogsPage = 1;
+    let mcpLogsPageSize = 10;
+    let mcpLogsTotalPages = 1;
+    let mcpLogsRequestId = 0;
+    let mcpLogSearchTimeout = null;
+
+    function renderMCPTokensTable(tokens) {
+      mcpTokensCache = Array.isArray(tokens) ? tokens : [];
+      const tbody = document.getElementById('mcp-tokens-table');
+      if (!tbody) return;
+      if (!mcpTokensCache.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-5 text-center text-slate-500">ยังไม่มี Token — กด "สร้าง Token ใหม่" ด้านบนเพื่อเริ่มต้นเชื่อมต่อ AI</td></tr>';
+        return;
+      }
+      tbody.innerHTML = mcpTokensCache.map(t => {
+        const permBadge = t.allow_actions
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Read + Actions</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Read-Only</span>';
+        const statusBadge = t.enabled
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300">ใช้งาน</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-700/60 text-slate-400">ปิดชั่วคราว</span>';
+        const lastUsed = t.last_used_at ? new Date(t.last_used_at).toLocaleString(getLocale()) : 'ยังไม่เคยใช้งาน';
+        return `
+          <tr class="hover:bg-dark-800/30 transition">
+            <td class="py-2.5 px-3 font-medium">
+              <button type="button" onclick="openMCPTokenLogsById(${Number(t.id)})" title="คลิกเพื่อดูประวัติการใช้งาน (MCP Logs)" class="group inline-flex items-center gap-2 text-left text-slate-100 hover:text-accent-cyan transition cursor-pointer">
+                <span class="underline decoration-slate-600/70 underline-offset-4 group-hover:decoration-accent-cyan">${escapeHTML(t.name)}</span>
+                <i class="fa-solid fa-clock-rotate-left text-[10px] text-slate-500 group-hover:text-accent-cyan transition"></i>
+              </button>
+            </td>
+            <td class="py-2.5 px-3 font-mono text-slate-400">${escapeHTML(t.token_prefix)}</td>
+            <td class="py-2.5 px-3">${permBadge}</td>
+            <td class="py-2.5 px-3">${statusBadge}</td>
+            <td class="py-2.5 px-3 text-slate-400 text-[11px]">${escapeHTML(lastUsed)}</td>
+            <td class="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
+              <button type="button" onclick="toggleMCPToken(${Number(t.id)}, ${t.enabled ? 'false' : 'true'})" class="app-btn app-btn-secondary px-2.5 py-1 rounded-lg text-[11px]">${t.enabled ? 'ปิดชั่วคราว' : 'เปิดใช้งาน'}</button>
+              <button type="button" onclick="deleteMCPToken(${Number(t.id)}, '${escapeHTML(t.name)}')" class="app-btn app-btn-danger px-2.5 py-1 rounded-lg text-[11px]"><i class="fa-solid fa-trash-can mr-1"></i>ลบ</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openMCPTokenLogsById(id) {
+      const tok = mcpTokensCache.find(t => Number(t.id) === Number(id));
+      if (!tok) return;
+      mcpLogsSelectedToken = tok;
+      mcpLogsPage = 1;
+      const titleEl = document.getElementById('mcp-logs-token-title');
+      const prefixEl = document.getElementById('mcp-logs-token-prefix');
+      const permEl = document.getElementById('mcp-logs-token-perm');
+      if (titleEl) titleEl.innerText = tok.name || '-';
+      if (prefixEl) prefixEl.innerText = tok.token_prefix || '';
+      if (permEl) {
+        permEl.innerHTML = tok.allow_actions
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Read + Actions</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Read-Only</span>';
+      }
+      const filterEl = document.getElementById('mcp-log-filter');
+      const searchEl = document.getElementById('mcp-log-search');
+      const colEl = document.getElementById('mcp-log-search-column');
+      if (filterEl) filterEl.value = '';
+      if (searchEl) searchEl.value = '';
+      if (colEl) colEl.value = 'all';
+      openSettingsSubpage('mcp-logs');
+      loadMCPTokenLogs();
+    }
+
+    function closeMCPTokenLogs() {
+      openSettingsSubpage('mcp');
+    }
+
+    function changeMCPLogFilter() {
+      mcpLogsPage = 1;
+      loadMCPTokenLogs();
+    }
+
+    function changeMCPLogsPageSize() {
+      mcpLogsPageSize = Number(document.getElementById('mcp-logs-page-size')?.value || 10);
+      mcpLogsPage = 1;
+      loadMCPTokenLogs();
+    }
+
+    function onMCPLogSearchInput() {
+      clearTimeout(mcpLogSearchTimeout);
+      mcpLogSearchTimeout = setTimeout(() => {
+        changeMCPLogFilter();
+      }, 350);
+    }
+
+    function goToMCPLogsPage(page) {
+      const target = Math.max(1, Math.min(mcpLogsTotalPages, Number(page) || 1));
+      if (target === mcpLogsPage) return;
+      mcpLogsPage = target;
+      loadMCPTokenLogs();
+    }
+
+    async function loadMCPTokenLogs(notify = false) {
+      if (!mcpLogsSelectedToken) return;
+      const requestId = ++mcpLogsRequestId;
+      try {
+        const params = new URLSearchParams({
+          token_name: mcpLogsSelectedToken.name || '',
+          page: String(mcpLogsPage),
+          page_size: String(mcpLogsPageSize)
+        });
+        const eventType = document.getElementById('mcp-log-filter')?.value || '';
+        if (eventType) params.set('event_type', eventType);
+        const search = document.getElementById('mcp-log-search')?.value.trim() || '';
+        if (search) {
+          params.set('search', search);
+          const col = document.getElementById('mcp-log-search-column')?.value || 'all';
+          if (col !== 'all') params.set('search_column', col);
+        }
+
+        const res = await fetch(`${API_BASE}/mcp/logs?${params.toString()}`);
+        if (requestId !== mcpLogsRequestId) return;
+        if (!res.ok) throw new Error('โหลดประวัติ MCP ไม่สำเร็จ');
+
+        const logs = await res.json() || [];
+        if (requestId !== mcpLogsRequestId) return;
+        const total = Number(res.headers.get('X-Total-Count') || logs.length);
+        const totalPages = Math.max(1, Number(res.headers.get('X-Total-Pages') || 1));
+        mcpLogsTotalPages = totalPages;
+        mcpLogsPage = Number(res.headers.get('X-Page') || mcpLogsPage);
+
+        const firstItem = total === 0 ? 0 : (mcpLogsPage - 1) * mcpLogsPageSize + 1;
+        const lastItem = Math.min(mcpLogsPage * mcpLogsPageSize, total);
+        const infoEl = document.getElementById('mcp-logs-pagination-info');
+        if (infoEl) {
+          infoEl.innerText = total === 0
+            ? 'ไม่มีรายการบันทึกสำหรับ Token นี้'
+            : `แสดง ${firstItem.toLocaleString(getLocale())}–${lastItem.toLocaleString(getLocale())} จาก ${total.toLocaleString(getLocale())} รายการ · หน้า ${mcpLogsPage} จาก ${totalPages}`;
+        }
+        renderPagination('mcp-logs-pagination-pages', mcpLogsPage, mcpLogsTotalPages, 'goToMCPLogsPage');
+
+        const table = document.getElementById('mcp-logs-table');
+        if (!table) return;
+        if (!logs.length) {
+          table.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-500">ยังไม่มีประวัติการใช้งาน MCP สำหรับ Token นี้</td></tr>';
+          if (notify) showToast('รีเฟรชประวัติ MCP แล้ว', 'info');
+          return;
+        }
+
+        table.innerHTML = logs.map(l => {
+          const statusLabel = formatLogStatus(l.status);
+          const statusClass = l.status === 'SUCCESS'
+            ? 'bg-emerald-500/10 text-brand-400 border border-emerald-500/20'
+            : (l.status === 'WARNING' || l.status === 'DENIED')
+              ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
+              : 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
+
+          let badgeClass = 'text-brand-400 bg-emerald-500/10 border-emerald-500/20';
+          if (l.event_type === 'MCP_TOOL') badgeClass = 'text-accent-cyan bg-cyan-500/10 border-cyan-500/20';
+          else if (l.event_type === 'MCP_ACTION') badgeClass = 'text-amber-300 bg-amber-500/10 border-amber-500/20';
+          else if (l.event_type === 'MCP_CONNECT') badgeClass = 'text-accent-blue bg-blue-500/10 border-blue-500/20';
+          else if (l.event_type === 'MCP_SECURITY') badgeClass = 'text-accent-purple bg-purple-500/10 border-purple-500/20';
+          else if (l.event_type === 'MCP_AUTH') badgeClass = 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+
+          const ts = new Date(l.timestamp).toLocaleString(getLocale());
+          const toolName = l.file_name || '-';
+          const userIp = `${l.username || '-'}${l.client_ip ? ` (${l.client_ip})` : ''}`;
+          const details = l.details || '-';
+          return `
+            <tr class="hover:bg-dark-850/50 transition">
+              <td class="py-1.5 px-3 text-slate-400 font-mono"><span class="block truncate whitespace-nowrap" title="${escapeHTML(ts)}">${escapeHTML(ts)}</span></td>
+              <td class="py-1.5 px-3 overflow-hidden">
+                <span class="inline-block max-w-full truncate whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-mono border ${badgeClass}" title="${escapeHTML(l.event_type)}">${escapeHTML(l.event_type)}</span>
+              </td>
+              <td class="py-1.5 px-3 font-semibold text-accent-cyan"><span class="block truncate whitespace-nowrap" title="${escapeHTML(toolName)}">${escapeHTML(toolName)}</span></td>
+              <td class="py-1.5 px-3 text-slate-300"><span class="block truncate whitespace-nowrap" title="${escapeHTML(userIp)}">${escapeHTML(l.username || '-')}${l.client_ip ? ` <span class="text-slate-500">(${escapeHTML(l.client_ip)})</span>` : ''}</span></td>
+              <td class="py-1.5 px-3 text-slate-300"><span class="block truncate whitespace-nowrap" title="${escapeHTML(details)}">${escapeHTML(details)}</span></td>
+              <td class="py-1.5 px-3 whitespace-nowrap">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono whitespace-nowrap ${statusClass}" title="${escapeHTML(statusLabel)}">${statusLabel}</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        if (notify) showToast('รีเฟรชประวัติ MCP แล้ว', 'info');
+      } catch (e) {
+        if (notify) showToast(e.message || 'โหลดประวัติ MCP ไม่สำเร็จ', 'error');
+      }
+    }
+
+    async function saveMCPSettings() {
+      const payload = {
+        enabled: document.getElementById('mcp-enabled').checked,
+        listen_addr: document.getElementById('mcp-listen-addr').value.trim(),
+        allowed_cidrs: document.getElementById('mcp-allowed-cidrs').value.trim(),
+        allow_actions: false
+      };
+      try {
+        const res = await fetch(`${API_BASE}/mcp/settings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'บันทึกไม่สำเร็จ');
+        showToast(payload.enabled ? 'บันทึกและเปิดใช้งาน MCP Server เรียบร้อยแล้ว' : 'ปิดการทำงาน MCP Server เรียบร้อยแล้ว', 'success');
+        await loadMCPSettingsAndTokens();
+      } catch (e) {
+        document.getElementById('mcp-last-error').innerText = e.message || String(e);
+        showToast(e.message || 'บันทึกไม่สำเร็จ', 'error');
+      }
+    }
+
+    async function createMCPToken() {
+      const name = document.getElementById('mcp-token-name').value.trim() || 'MCP Client Token';
+      const allowActions = document.getElementById('mcp-token-allow-actions').checked;
+      try {
+        const res = await fetch(`${API_BASE}/mcp/tokens`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, allow_actions: allowActions })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'สร้าง Token ไม่สำเร็จ');
+        document.getElementById('mcp-token-name').value = '';
+        document.getElementById('mcp-token-allow-actions').checked = false;
+        document.getElementById('mcp-new-token-plain').value = data.plaintext || '';
+        document.getElementById('mcp-new-token-json').value = data.client_json || '';
+        document.getElementById('mcp-new-token-box').classList.remove('hidden');
+        showToast('สร้าง MCP Token ใหม่เรียบร้อยแล้ว', 'success');
+        await loadMCPSettingsAndTokens();
+      } catch (e) {
+        showToast(e.message || 'สร้าง Token ไม่สำเร็จ', 'error');
+      }
+    }
+
+    async function toggleMCPToken(id, enabled) {
+      try {
+        const res = await fetch(`${API_BASE}/mcp/tokens`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, enabled })
+        });
+        if (!res.ok) throw new Error('อัปเดตสถานะ Token ไม่สำเร็จ');
+        showToast(enabled ? 'เปิดใช้งาน Token แล้ว' : 'ปิดใช้งาน Token ชั่วคราวแล้ว', 'info');
+        await loadMCPSettingsAndTokens();
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function deleteMCPToken(id, name) {
+      if (!confirm(`ยืนยันการลบและเพิกถอนสิทธิ์ Token "${name}" ทันที?`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/mcp/tokens?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('ลบ Token ไม่สำเร็จ');
+        showToast('ลบและเพิกถอน Token เรียบร้อยแล้ว', 'success');
+        await loadMCPSettingsAndTokens();
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function copyTextField(elementId, successMsg) {
+      const el = document.getElementById(elementId);
+      if (!el || !el.value) return;
+      try {
+        await navigator.clipboard.writeText(el.value);
+        showToast(successMsg || 'คัดลอกแล้ว', 'success');
+      } catch (_) {
+        el.select();
+        document.execCommand('copy');
+        showToast(successMsg || 'คัดลอกแล้ว', 'success');
+      }
     }
 
     // Control the actual Windows Service in Electron. Browser preview retains the API fallback.
@@ -5074,7 +5719,26 @@
     }
 
     // Load Outbound Jobs
+    function formatJobStatusBadge(enabled, status) {
+      if (!enabled) {
+        const label = currentLanguage === 'en' ? 'DISABLED' : 'ปิดใช้งาน';
+        return { label, cls: 'bg-slate-800 text-slate-400 border border-slate-700/60' };
+      }
+      const st = String(status || 'IDLE').toUpperCase();
+      if (st === 'SUCCESS') {
+        return { label: currentLanguage === 'en' ? 'SUCCESS' : 'สำเร็จ', cls: 'bg-emerald-500/10 text-brand-400 border border-emerald-500/20' };
+      }
+      if (st === 'FAILED' || st === 'ERROR') {
+        return { label: currentLanguage === 'en' ? 'FAILED' : 'ผิดพลาด', cls: 'bg-rose-500/10 text-rose-400 border border-rose-500/20' };
+      }
+      if (st === 'RUNNING') {
+        return { label: currentLanguage === 'en' ? 'RUNNING' : 'กำลังทำงาน', cls: 'bg-amber-500/10 text-amber-300 border border-amber-500/20' };
+      }
+      return { label: currentLanguage === 'en' ? 'READY' : 'พร้อมทำงาน', cls: 'bg-cyan-500/10 text-accent-cyan border border-cyan-500/20' };
+    }
+
     async function loadJobs() {
+      refreshSCBHashEnvStatus();
       try {
         const res = await fetch(`${API_BASE}/outbound/jobs`);
         if (res.ok) {
@@ -5106,9 +5770,7 @@
               </td>
               <td class="py-1.5 px-3 text-xs text-slate-300 whitespace-nowrap">${escapeHTML(j.protocol.toUpperCase())}://${escapeHTML(j.remote_host)}:${Number(j.remote_port)}</td>
               <td class="py-1.5 px-3 whitespace-nowrap">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono ${!j.enabled ? 'bg-slate-800 text-slate-400' : j.last_status === 'SUCCESS' ? 'bg-emerald-500/10 text-brand-400 border border-emerald-500/20' : 'bg-slate-800 text-slate-400'}">
-                  ${j.enabled ? (j.last_status || 'IDLE') : (currentLanguage === 'en' ? 'DISABLED' : 'ปิดใช้งาน')}
-                </span>
+                ${(() => { const b = formatJobStatusBadge(j.enabled, j.last_status); return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${b.cls}">${b.label}</span>`; })()}
               </td>
               <td class="py-1.5 px-3 text-right whitespace-nowrap">
                 <div class="flex justify-end gap-1.5 whitespace-nowrap">
@@ -5159,8 +5821,18 @@
         remote_port: parseInt(document.getElementById('job-port').value),
         remote_user: document.getElementById('job-user').value.trim(),
         remote_password: document.getElementById('job-pass').value.trim(),
+        remote_ssh_private_key: document.getElementById('job-ssh-key').value.trim(),
+        remote_ssh_passphrase: document.getElementById('job-ssh-passphrase').value,
         remote_dir: document.getElementById('job-remote-dir').value.trim(),
+        scb_hash_enabled: document.getElementById('job-scb-hash-enabled').checked,
+        scb_hash_mode: document.getElementById('job-scb-hash-mode').value || 'payment',
+        scb_hash_full_report: document.getElementById('job-scb-hash-full-report').checked,
+        scb_hash_report_dir: document.getElementById('job-scb-hash-report-dir').value.trim(),
+        scb_auto_rename: document.getElementById('job-scb-auto-rename').checked,
+        scb_corp_group: document.getElementById('job-scb-corp-group').value.trim(),
+        scb_corp_id: document.getElementById('job-scb-corp-id').value.trim(),
         require_control_file: document.getElementById('job-require-ctrl').checked,
+        auto_generate_control_file: document.getElementById('job-auto-gen-ctrl').checked,
         control_file_extension: document.getElementById('job-ctrl-ext').value.trim() || '.ctrl',
         strict_ordering: document.getElementById('job-strict-order').checked,
         post_action: existingJob?.post_action || "archive",
@@ -5171,7 +5843,7 @@
         pgp_signer_private_key: currentSignerPrivateKey.trim(),
         pgp_signer_passphrase: document.getElementById('job-pgp-passphrase').value,
         pgp_our_public_key: document.getElementById('job-pgp-public-key').value.trim(),
-        pgp_file_extension: document.getElementById('job-pgp-extension').value.trim() || '.pgp'
+        pgp_file_extension: document.getElementById('job-pgp-extension').value.trim() || '.gpg'
       };
     }
 
@@ -5204,7 +5876,19 @@
         const hidden = document.getElementById('job-source');
         if (hidden) hidden.value = job.source_dir || '';
       }
+      document.getElementById('job-ssh-key').value = job.remote_ssh_private_key || '';
+      document.getElementById('job-ssh-passphrase').value = job.remote_ssh_passphrase || '';
+      document.getElementById('job-scb-hash-enabled').checked = Boolean(job.scb_hash_enabled);
+      document.getElementById('job-scb-hash-mode').value = job.scb_hash_mode || 'payment';
+      document.getElementById('job-scb-hash-full-report').checked = Boolean(job.scb_hash_full_report);
+      document.getElementById('job-scb-hash-report-dir').value = job.scb_hash_report_dir || '';
+      toggleJobSCBHashPanel();
+      document.getElementById('job-scb-auto-rename').checked = Boolean(job.scb_auto_rename);
+      document.getElementById('job-scb-corp-group').value = job.scb_corp_group || '';
+      document.getElementById('job-scb-corp-id').value = job.scb_corp_id || '';
+      toggleJobSCBRenamePanel();
       document.getElementById('job-require-ctrl').checked = Boolean(job.require_control_file);
+      document.getElementById('job-auto-gen-ctrl').checked = Boolean(job.auto_generate_control_file);
       document.getElementById('job-ctrl-ext').value = job.control_file_extension || '.ctrl';
       document.getElementById('job-strict-order').checked = job.strict_ordering !== false;
       toggleOutboundCtrlOptions();
@@ -5274,8 +5958,20 @@
       if (protoSelect) protoSelect.selectedIndex = 0;
       document.getElementById('job-proto').value = 'sftp';
       document.getElementById('job-port').value = '22';
-      document.getElementById('job-remote-dir').value = '/upload';
+      document.getElementById('job-remote-dir').value = '/outbound/payment_transaction/';
+      document.getElementById('job-ssh-key').value = '';
+      document.getElementById('job-ssh-passphrase').value = '';
+      document.getElementById('job-scb-hash-enabled').checked = false;
+      document.getElementById('job-scb-hash-mode').value = 'payment';
+      document.getElementById('job-scb-hash-full-report').checked = false;
+      document.getElementById('job-scb-hash-report-dir').value = '';
+      toggleJobSCBHashPanel();
+      document.getElementById('job-scb-auto-rename').checked = false;
+      document.getElementById('job-scb-corp-group').value = '';
+      document.getElementById('job-scb-corp-id').value = '';
+      toggleJobSCBRenamePanel();
       document.getElementById('job-require-ctrl').checked = false;
+      document.getElementById('job-auto-gen-ctrl').checked = false;
       document.getElementById('job-ctrl-ext').value = '.ctrl';
       document.getElementById('job-strict-order').checked = true;
       toggleOutboundCtrlOptions();
@@ -5363,10 +6059,13 @@
       const payload = getOutboundJobPayload();
       const button = document.getElementById('job-test-button');
       const result = document.getElementById('job-test-result');
-      if (!payload.remote_host || !payload.remote_port || !payload.remote_user || !payload.remote_password) {
+      const hasAuth = payload.protocol === 'sftp'
+        ? Boolean(payload.remote_password || payload.remote_ssh_private_key)
+        : Boolean(payload.remote_password);
+      if (!payload.remote_host || !payload.remote_port || !payload.remote_user || !hasAuth) {
         result.innerText = currentLanguage === 'en'
-          ? 'Enter host, port, username, and password first.'
-          : 'กรุณากรอก Host, Port, Username และ Password ก่อน';
+          ? 'Enter host, port, username, and password or SSH private key first.'
+          : 'กรุณากรอก Host, Port, Username และ Password หรือ SSH Private Key ก่อน';
         result.className = 'text-xs text-rose-400 min-h-4';
         return;
       }
@@ -5542,6 +6241,7 @@
         WARNING: 'คำเตือน',
         LOCKED: 'ถูกล็อก',
         BLOCKED: 'ถูกบล็อก',
+        DENIED: 'ถูกปฏิเสธ',
         UNBLOCKED: 'ปลดบล็อก',
         FAILED: 'ล้มเหลว',
         ERROR: 'ผิดพลาด'
@@ -5624,9 +6324,113 @@
     }
 
     function toggleOutboundCtrlOptions() {
-      const checked = document.getElementById('job-require-ctrl').checked;
+      const reqChecked = document.getElementById('job-require-ctrl').checked;
+      const autoChecked = document.getElementById('job-auto-gen-ctrl').checked;
       const el = document.getElementById('job-ctrl-options');
+      if (el) el.classList.toggle('hidden', !reqChecked && !autoChecked);
+    }
+
+    function toggleJobSCBHashPanel() {
+      const checked = document.getElementById('job-scb-hash-enabled').checked;
+      const el = document.getElementById('job-scb-hash-panel');
       if (el) el.classList.toggle('hidden', !checked);
+      refreshSCBHashEnvStatus();
+    }
+
+    function toggleJobSCBRenamePanel() {
+      const checked = document.getElementById('job-scb-auto-rename').checked;
+      const el = document.getElementById('job-scb-rename-panel');
+      if (el) el.classList.toggle('hidden', !checked);
+    }
+
+    async function refreshSCBHashEnvStatus() {
+      const badge = document.getElementById('scb-hash-env-badge');
+      if (!badge) return;
+      try {
+        const res = await fetch(`${API_BASE}/system/scb-hash/status`);
+        if (!res.ok) return;
+        const st = await res.json();
+        if (st.ready) {
+          badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          badge.innerText = `พร้อมใช้งาน (Java: ${st.java_source})`;
+          badge.title = `${st.java_path}\n${st.jar_path}`;
+        } else {
+          badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+          badge.innerText = 'ยังไม่พร้อมใช้งาน (ตรวจสอบ Java/SCBBCMHash.jar)';
+          badge.title = st.error || '';
+        }
+      } catch (_) {}
+    }
+
+    function renderSCBHashTestResult(type, title, body) {
+      const box = document.getElementById('scb-hash-test-result');
+      if (!box) return;
+      box.classList.remove('hidden');
+      const cls = type === 'ok'
+        ? 'rounded-xl p-3 text-xs border border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+        : type === 'loading'
+          ? 'rounded-xl p-3 text-xs border border-cyan-500/30 bg-cyan-500/10 text-cyan-200'
+          : 'rounded-xl p-3 text-xs border border-rose-500/40 bg-rose-500/10 text-rose-200';
+      box.className = cls;
+      box.innerHTML = `<div class="flex items-start justify-between gap-2">
+        <div class="space-y-1 min-w-0 flex-1">
+          <div class="font-semibold">${title}</div>
+          ${body ? `<pre class="whitespace-pre-wrap break-all font-mono text-[11px] opacity-90 max-h-40 overflow-y-auto mt-1">${escapeHTML(body)}</pre>` : ''}
+        </div>
+        <button type="button" onclick="document.getElementById('scb-hash-test-result').classList.add('hidden')" class="text-slate-400 hover:text-white px-1"><i class="fa-solid fa-xmark"></i></button>
+      </div>`;
+    }
+
+    async function runSCBHashQuickTest() {
+      const btn = document.getElementById('btn-test-scb-hash-quick');
+      if (btn) btn.disabled = true;
+      renderSCBHashTestResult('loading', '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>กำลังทดสอบรัน Java + SCBBCMHash.jar...', '');
+      try {
+        const res = await fetch(`${API_BASE}/system/scb-hash/test`, { method: 'POST' });
+        const data = await res.json();
+        if (data.ok) {
+          renderSCBHashTestResult('ok', `<i class="fa-solid fa-circle-check mr-1.5"></i>SCBBCMHash ทำงานปกติ! (${Number(data.duration_ms || 0)} ms | Java: ${escapeHTML(data.java_source || '-')})`, `SHA-1: ${data.hash_value || '-'}`);
+          showToast('ทดสอบ SCBBCMHash ผ่านเรียบร้อย', 'success');
+        } else {
+          renderSCBHashTestResult('err', '<i class="fa-solid fa-circle-xmark mr-1.5"></i>ทดสอบ SCBBCMHash ไม่ผ่าน', data.error || 'Unknown error');
+          showToast('ทดสอบ SCBBCMHash ไม่ผ่าน', 'error');
+        }
+        refreshSCBHashEnvStatus();
+      } catch (e) {
+        renderSCBHashTestResult('err', '<i class="fa-solid fa-circle-xmark mr-1.5"></i>เรียก API ทดสอบไม่สำเร็จ', e.message || String(e));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function runSCBHashFileTest(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      const mode = document.getElementById('job-scb-hash-mode')?.value || 'payment';
+      const btn = document.getElementById('btn-test-scb-hash-file');
+      if (btn) btn.disabled = true;
+      renderSCBHashTestResult('loading', `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>กำลังตรวจไฟล์ ${escapeHTML(file.name)} (โหมด: ${escapeHTML(mode)})...`, '');
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('mode', mode);
+        const res = await fetch(`${API_BASE}/system/scb-hash/test`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.ok) {
+          renderSCBHashTestResult('ok', `<i class="fa-solid fa-circle-check mr-1.5"></i>ผ่านการตรวจ SCBBCMHash! (${escapeHTML(data.file_name)} | โหมด: ${escapeHTML(data.mode)} | ${Number(data.duration_ms || 0)} ms)`, `SHA-1: ${data.hash_value || '-'}`);
+          showToast('ไฟล์ผ่านการตรวจ SCBBCMHash!', 'success');
+        } else if (data.validation_failed) {
+          renderSCBHashTestResult('err', `<i class="fa-solid fa-triangle-exclamation mr-1.5"></i>ไม่ผ่าน Format SCB (${escapeHTML(data.file_name)} | โหมด: ${escapeHTML(data.mode)} | ${Number(data.duration_ms || 0)} ms)`, data.error || 'Validation failed');
+          showToast('ไฟล์ไม่ผ่าน Format SCB (ดูรายละเอียดบรรทัดที่ผิดด้านล่าง)', 'warning');
+        } else {
+          renderSCBHashTestResult('err', '<i class="fa-solid fa-circle-xmark mr-1.5"></i>รัน SCBBCMHash ไม่สำเร็จ', data.error || 'Unknown error');
+        }
+      } catch (e) {
+        renderSCBHashTestResult('err', '<i class="fa-solid fa-circle-xmark mr-1.5"></i>อัปโหลดทดสอบไม่สำเร็จ', e.message || String(e));
+      } finally {
+        if (btn) btn.disabled = false;
+        input.value = '';
+      }
     }
 
     async function runOutboundJobNow(id, button) {
@@ -5699,9 +6503,7 @@
               ${j.pgp_decrypt_enabled ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-cyan-500/10 text-accent-cyan border border-cyan-500/20 font-sans"><i class="fa-solid fa-unlock text-[9px]"></i>Auto Decrypt</span>' : '<span class="text-slate-500 text-[10px]">Pass-through</span>'}
             </td>
             <td class="py-1.5 px-3 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono ${!j.enabled ? 'bg-slate-800 text-slate-400' : j.last_status === 'SUCCESS' ? 'bg-emerald-500/10 text-brand-400 border border-emerald-500/20' : 'bg-slate-800 text-slate-400'}">
-                ${j.enabled ? (j.last_status || 'IDLE') : 'DISABLED'}
-              </span>
+              ${(() => { const b = formatJobStatusBadge(j.enabled, j.last_status); return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${b.cls}">${b.label}</span>`; })()}
             </td>
             <td class="py-1.5 px-3 text-right whitespace-nowrap">
               <div class="flex justify-end gap-1.5 whitespace-nowrap">
@@ -5746,12 +6548,14 @@
         remote_port: parseInt(document.getElementById('pull-job-port').value) || 22,
         remote_user: document.getElementById('pull-job-user').value.trim(),
         remote_password: document.getElementById('pull-job-pass').value.trim(),
+        remote_ssh_private_key: document.getElementById('pull-job-ssh-key').value.trim(),
+        remote_ssh_passphrase: document.getElementById('pull-job-ssh-passphrase').value,
         remote_dir: document.getElementById('pull-job-remote-dir').value.trim(),
         file_pattern: document.getElementById('pull-job-pattern').value.trim() || '*.*',
         local_user_id: localUserId,
         local_dir: document.getElementById('pull-job-local-dir').value.trim(),
         require_control_file: document.getElementById('pull-job-require-ctrl').checked,
-        control_file_extension: '.ctrl',
+        control_file_extension: document.getElementById('pull-job-ctrl-ext').value.trim() || '.ctrl',
         pgp_decrypt_enabled: document.getElementById('pull-job-decrypt-enabled').checked,
         pgp_private_key: document.getElementById('pull-job-priv-key').value.trim(),
         pgp_passphrase: document.getElementById('pull-job-passphrase').value,
@@ -5795,6 +6599,8 @@
       document.getElementById('pull-job-port').value = job.remote_port || 22;
       document.getElementById('pull-job-user').value = job.remote_user || '';
       document.getElementById('pull-job-pass').value = job.remote_password || '';
+      document.getElementById('pull-job-ssh-key').value = job.remote_ssh_private_key || '';
+      document.getElementById('pull-job-ssh-passphrase').value = job.remote_ssh_passphrase || '';
       document.getElementById('pull-job-remote-dir').value = job.remote_dir || '';
       document.getElementById('pull-job-pattern').value = job.file_pattern || '*.*';
       document.getElementById('pull-job-local-dir').value = job.local_dir || '';
@@ -5819,6 +6625,7 @@
       }
 
       document.getElementById('pull-job-require-ctrl').checked = Boolean(job.require_control_file);
+      document.getElementById('pull-job-ctrl-ext').value = job.control_file_extension || '.ctrl';
       document.getElementById('pull-job-decrypt-enabled').checked = Boolean(job.pgp_decrypt_enabled);
       document.getElementById('pull-job-priv-key').value = job.pgp_private_key || '';
       document.getElementById('pull-job-passphrase').value = job.pgp_passphrase || '';
@@ -5855,6 +6662,8 @@
       document.getElementById('pull-job-host').value = '';
       document.getElementById('pull-job-user').value = '';
       document.getElementById('pull-job-pass').value = '';
+      document.getElementById('pull-job-ssh-key').value = '';
+      document.getElementById('pull-job-ssh-passphrase').value = '';
       document.getElementById('pull-job-remote-dir').value = '';
       document.getElementById('pull-job-pattern').value = '*.*';
       document.getElementById('pull-job-local-dir').value = '';
@@ -5867,6 +6676,7 @@
       }
       onPullJobLocalUserChange(true);
       document.getElementById('pull-job-require-ctrl').checked = true;
+      document.getElementById('pull-job-ctrl-ext').value = '.ctrl';
       document.getElementById('pull-job-decrypt-enabled').checked = false;
       document.getElementById('pull-job-priv-key').value = '';
       document.getElementById('pull-job-passphrase').value = '';
@@ -6130,9 +6940,7 @@
                   : `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 border border-slate-700 font-sans"><i class="fa-solid fa-file-lines text-[9px]"></i>Plaintext</span>`}
               </td>
               <td class="py-1.5 px-3 whitespace-nowrap">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono ${!b.enabled ? 'bg-slate-800 text-slate-400' : b.last_status === 'SUCCESS' ? 'bg-emerald-500/10 text-brand-400 border border-emerald-500/20' : b.last_status === 'FAILED' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-slate-800 text-slate-400'}">
-                  ${b.enabled ? (b.last_status || 'IDLE') : (currentLanguage === 'en' ? 'DISABLED' : 'ปิดใช้งาน')}
-                </span>
+                ${(() => { const st = formatJobStatusBadge(b.enabled, b.last_status); return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${st.cls}">${st.label}</span>`; })()}
                 ${b.last_error ? `<div class="text-[10px] text-rose-400 truncate max-w-[150px]" title="${escapeHTML(b.last_error)}">${escapeHTML(b.last_error)}</div>` : ''}
               </td>
               <td class="py-1.5 px-3 text-right whitespace-nowrap">
