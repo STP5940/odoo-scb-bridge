@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"odoo-scb-bridge/internal/database"
+	"odoo-scb-bridge/internal/models"
 )
 
 func TestSFTPSecurityLockoutDuration(t *testing.T) {
@@ -109,5 +110,96 @@ func TestSFTPSecurityLockoutDuration(t *testing.T) {
 		if blocked || newlyBlocked || remaining != 0 {
 			t.Errorf("attempt %d with max=0: got blocked=%v newlyBlocked=%v remaining=%d", i, blocked, newlyBlocked, remaining)
 		}
+	}
+}
+
+func TestSCBJobFieldsRoundTrip(t *testing.T) {
+	db, err := database.Init(":memory:")
+	if err != nil {
+		t.Fatalf("database.Init: %v", err)
+	}
+
+	outJob := &models.OutboundJob{
+		Name:                    "SCB UAT Push",
+		CronExpr:                "0 0 6-20 * * *",
+		SourceDir:               "C:/data/to_scb",
+		FilePattern:             "*.txt",
+		Protocol:                "sftp",
+		RemoteHost:              "ctfsservice-uat.se.scb.co.th",
+		RemotePort:              22,
+		RemoteUser:              "ctfssftpuat001.demo",
+		RemotePassword:          "",
+		RemoteSSHPrivateKey:     "-----BEGIN OPENSSH PRIVATE KEY-----\ntest\n-----END OPENSSH PRIVATE KEY-----",
+		RemoteSSHPassphrase:     "ssh-pass",
+		RemoteDir:               "/outbound/payment_transaction/",
+		PostAction:              "archive",
+		Enabled:                 true,
+		SCBHashEnabled:          true,
+		SCBHashMode:             "payment",
+		SCBHashFullReport:       true,
+		SCBHashReportDir:        "C:/ProgramData/OdooSCBBridge/reports",
+		SCBAutoRename:           false,
+		SCBCorpGroup:            "SampleGroup",
+		SCBCorpID:               "1039",
+		PGPEnabled:              true,
+		PGPFileExtension:        ".gpg",
+		AutoGenerateControlFile: true,
+		ControlFileExtension:    ".ctrl",
+		StrictOrdering:          true,
+	}
+	if err := db.SaveOutboundJob(outJob); err != nil {
+		t.Fatalf("SaveOutboundJob: %v", err)
+	}
+	jobs, err := db.ListOutboundJobs()
+	if err != nil {
+		t.Fatalf("ListOutboundJobs: %v", err)
+	}
+	var foundOut *models.OutboundJob
+	for i := range jobs {
+		if jobs[i].ID == outJob.ID {
+			foundOut = &jobs[i]
+			break
+		}
+	}
+	if foundOut == nil {
+		t.Fatalf("saved outbound job not found")
+	}
+	if !foundOut.SCBHashEnabled || foundOut.SCBHashMode != "payment" || !foundOut.SCBHashFullReport || foundOut.SCBHashReportDir != outJob.SCBHashReportDir {
+		t.Errorf("SCB hash fields mismatch: %+v", foundOut)
+	}
+	if foundOut.SCBAutoRename || foundOut.SCBCorpGroup != "SampleGroup" || foundOut.SCBCorpID != "1039" {
+		t.Errorf("SCB auto-rename fields mismatch: %+v", foundOut)
+	}
+	if !foundOut.AutoGenerateControlFile || foundOut.RemoteSSHPrivateKey != outJob.RemoteSSHPrivateKey || foundOut.RemoteSSHPassphrase != outJob.RemoteSSHPassphrase {
+		t.Errorf("SSH/Ctrl fields mismatch: %+v", foundOut)
+	}
+
+	pullJob := &models.InboundPullJob{
+		Name:                 "SCB UAT Return Pull",
+		CronExpr:             "0 0 17 * * *",
+		Protocol:             "sftp",
+		RemoteHost:           "ctfsservice-uat.se.scb.co.th",
+		RemotePort:           22,
+		RemoteUser:           "ctfssftpuat001.demo",
+		RemotePassword:       "",
+		RemoteSSHPrivateKey:  "C:/ProgramData/OdooSCBBridge/keys/scb.pem",
+		RemoteSSHPassphrase:  "pull-pass",
+		RemoteDir:            "/inbound/payment_return_file/",
+		FilePattern:          "*.gpg",
+		LocalDir:             "C:/data/from_scb",
+		RequireControlFile:   true,
+		ControlFileExtension: ".ctrl",
+		PGPDecryptEnabled:    true,
+		Enabled:              true,
+	}
+	if err := db.SaveInboundPullJob(pullJob); err != nil {
+		t.Fatalf("SaveInboundPullJob: %v", err)
+	}
+	gotPull, err := db.GetInboundPullJob(pullJob.ID)
+	if err != nil {
+		t.Fatalf("GetInboundPullJob: %v", err)
+	}
+	if gotPull.RemoteSSHPrivateKey != pullJob.RemoteSSHPrivateKey || gotPull.RemoteSSHPassphrase != pullJob.RemoteSSHPassphrase {
+		t.Errorf("pull job SSH key fields mismatch: %+v", gotPull)
 	}
 }

@@ -117,18 +117,28 @@ func (d *DB) migrate() error {
 		remote_host TEXT NOT NULL,
 		remote_port INTEGER DEFAULT 22,
 		remote_user TEXT NOT NULL,
-		remote_password TEXT NOT NULL,
+		remote_password TEXT NOT NULL DEFAULT '',
+		remote_ssh_private_key TEXT DEFAULT '',
+		remote_ssh_passphrase TEXT DEFAULT '',
 		remote_dir TEXT NOT NULL,
 		post_action TEXT DEFAULT 'archive',
 		archive_dir TEXT DEFAULT '',
 		enabled INTEGER DEFAULT 1,
+		scb_hash_enabled INTEGER NOT NULL DEFAULT 0,
+		scb_hash_mode TEXT DEFAULT 'payment',
+		scb_hash_full_report INTEGER NOT NULL DEFAULT 0,
+		scb_hash_report_dir TEXT DEFAULT '',
+		scb_auto_rename INTEGER NOT NULL DEFAULT 0,
+		scb_corp_group TEXT DEFAULT '',
+		scb_corp_id TEXT DEFAULT '',
 		pgp_enabled INTEGER NOT NULL DEFAULT 0,
 		pgp_recipient_public_key TEXT DEFAULT '',
 		pgp_signer_private_key TEXT DEFAULT '',
 		pgp_signer_passphrase TEXT DEFAULT '',
 		pgp_our_public_key TEXT DEFAULT '',
-		pgp_file_extension TEXT DEFAULT '.pgp',
+		pgp_file_extension TEXT DEFAULT '.gpg',
 		require_control_file INTEGER NOT NULL DEFAULT 0,
+		auto_generate_control_file INTEGER NOT NULL DEFAULT 0,
 		control_file_extension TEXT DEFAULT '.ctrl',
 		strict_ordering INTEGER NOT NULL DEFAULT 1,
 		last_run_at DATETIME,
@@ -146,7 +156,9 @@ func (d *DB) migrate() error {
 		remote_host TEXT NOT NULL,
 		remote_port INTEGER DEFAULT 22,
 		remote_user TEXT NOT NULL,
-		remote_password TEXT NOT NULL,
+		remote_password TEXT NOT NULL DEFAULT '',
+		remote_ssh_private_key TEXT DEFAULT '',
+		remote_ssh_passphrase TEXT DEFAULT '',
 		remote_dir TEXT NOT NULL,
 		file_pattern TEXT DEFAULT '*.*',
 		local_user_id INTEGER NOT NULL DEFAULT 0,
@@ -236,6 +248,28 @@ func (d *DB) migrate() error {
 		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 	);
 
+	CREATE TABLE IF NOT EXISTS mcp_settings (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		enabled INTEGER NOT NULL DEFAULT 0,
+		listen_addr TEXT NOT NULL DEFAULT '127.0.0.1:9528',
+		allowed_cidrs TEXT NOT NULL DEFAULT '127.0.0.1/32,::1/128,100.64.0.0/10',
+		allow_actions INTEGER NOT NULL DEFAULT 0,
+		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+	);
+	INSERT OR IGNORE INTO mcp_settings (id, enabled) VALUES (1, 0);
+
+	CREATE TABLE IF NOT EXISTS mcp_tokens (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL,
+		token_hash TEXT UNIQUE NOT NULL,
+		token_prefix TEXT NOT NULL,
+		allow_actions INTEGER NOT NULL DEFAULT 0,
+		enabled INTEGER NOT NULL DEFAULT 1,
+		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+		last_used_at DATETIME
+	);
+	CREATE INDEX IF NOT EXISTS idx_mcp_tokens_hash ON mcp_tokens(token_hash);
+
 	CREATE INDEX IF NOT EXISTS idx_audit_logs_event_type ON audit_logs(event_type);
 	CREATE INDEX IF NOT EXISTS idx_audit_logs_timestamp ON audit_logs(timestamp);
 	CREATE INDEX IF NOT EXISTS idx_audit_logs_username ON audit_logs(username);
@@ -259,11 +293,17 @@ func (d *DB) migrate() error {
 	if err := ensureOutboundPairingColumns(d.conn); err != nil {
 		return fmt.Errorf("migrate outbound pairing columns: %w", err)
 	}
+	if err := ensureOutboundSCBColumns(d.conn); err != nil {
+		return fmt.Errorf("migrate outbound scb columns: %w", err)
+	}
 	if err := ensureAuditLogJobIDColumn(d.conn); err != nil {
 		return fmt.Errorf("migrate audit log job id: %w", err)
 	}
 	if err := ensureInboundPullLocalUserColumn(d.conn); err != nil {
 		return fmt.Errorf("migrate inbound pull local user: %w", err)
+	}
+	if err := ensureInboundPullSSHColumns(d.conn); err != nil {
+		return fmt.Errorf("migrate inbound pull ssh columns: %w", err)
 	}
 	if err := ensureAccountBridgeSubfolderColumns(d.conn); err != nil {
 		return fmt.Errorf("migrate account bridge subfolders: %w", err)
@@ -503,12 +543,40 @@ func ensureOutboundSourceUserColumn(conn *sql.DB) error {
 
 func ensureOutboundPairingColumns(conn *sql.DB) error {
 	cols := map[string]string{
-		"require_control_file":   "INTEGER NOT NULL DEFAULT 0",
-		"control_file_extension": "TEXT DEFAULT '.ctrl'",
-		"strict_ordering":        "INTEGER NOT NULL DEFAULT 1",
+		"require_control_file":       "INTEGER NOT NULL DEFAULT 0",
+		"auto_generate_control_file": "INTEGER NOT NULL DEFAULT 0",
+		"control_file_extension":     "TEXT DEFAULT '.ctrl'",
+		"strict_ordering":            "INTEGER NOT NULL DEFAULT 1",
 	}
+	return ensureTableColumns(conn, "outbound_jobs", cols)
+}
+
+func ensureOutboundSCBColumns(conn *sql.DB) error {
+	cols := map[string]string{
+		"remote_ssh_private_key": "TEXT DEFAULT ''",
+		"remote_ssh_passphrase":  "TEXT DEFAULT ''",
+		"scb_hash_enabled":       "INTEGER NOT NULL DEFAULT 0",
+		"scb_hash_mode":          "TEXT DEFAULT 'payment'",
+		"scb_hash_full_report":   "INTEGER NOT NULL DEFAULT 0",
+		"scb_hash_report_dir":    "TEXT DEFAULT ''",
+		"scb_auto_rename":        "INTEGER NOT NULL DEFAULT 0",
+		"scb_corp_group":         "TEXT DEFAULT ''",
+		"scb_corp_id":            "TEXT DEFAULT ''",
+	}
+	return ensureTableColumns(conn, "outbound_jobs", cols)
+}
+
+func ensureInboundPullSSHColumns(conn *sql.DB) error {
+	cols := map[string]string{
+		"remote_ssh_private_key": "TEXT DEFAULT ''",
+		"remote_ssh_passphrase":  "TEXT DEFAULT ''",
+	}
+	return ensureTableColumns(conn, "inbound_pull_jobs", cols)
+}
+
+func ensureTableColumns(conn *sql.DB, table string, cols map[string]string) error {
 	existing := make(map[string]bool)
-	rows, err := conn.Query("PRAGMA table_info(outbound_jobs)")
+	rows, err := conn.Query(fmt.Sprintf("PRAGMA table_info(%s)", table))
 	if err != nil {
 		return err
 	}
@@ -527,7 +595,7 @@ func ensureOutboundPairingColumns(conn *sql.DB) error {
 	}
 	for col, colDef := range cols {
 		if !existing[col] {
-			if _, err := conn.Exec(fmt.Sprintf("ALTER TABLE outbound_jobs ADD COLUMN %s %s", col, colDef)); err != nil {
+			if _, err := conn.Exec(fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, col, colDef)); err != nil {
 				return err
 			}
 		}
@@ -1392,7 +1460,7 @@ func (d *DB) ListOutboundJobs() ([]models.OutboundJob, error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
-	rows, err := d.conn.Query("SELECT id, name, cron_expr, source_user_id, source_dir, file_pattern, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, post_action, archive_dir, enabled, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_our_public_key, pgp_file_extension, require_control_file, control_file_extension, strict_ordering, last_run_at, last_status, last_error, created_at, updated_at FROM outbound_jobs")
+	rows, err := d.conn.Query("SELECT id, name, cron_expr, source_user_id, source_dir, file_pattern, protocol, remote_host, remote_port, remote_user, remote_password, remote_ssh_private_key, remote_ssh_passphrase, remote_dir, post_action, archive_dir, enabled, scb_hash_enabled, scb_hash_mode, scb_hash_full_report, scb_hash_report_dir, scb_auto_rename, scb_corp_group, scb_corp_id, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_our_public_key, pgp_file_extension, require_control_file, auto_generate_control_file, control_file_extension, strict_ordering, last_run_at, last_status, last_error, created_at, updated_at FROM outbound_jobs")
 	if err != nil {
 		return nil, err
 	}
@@ -1401,13 +1469,17 @@ func (d *DB) ListOutboundJobs() ([]models.OutboundJob, error) {
 	var jobs []models.OutboundJob
 	for rows.Next() {
 		var j models.OutboundJob
-		var enabled, pgpEnabled, reqCtrl, strictOrder int
-		if err := rows.Scan(&j.ID, &j.Name, &j.CronExpr, &j.SourceUserID, &j.SourceDir, &j.FilePattern, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteDir, &j.PostAction, &j.ArchiveDir, &enabled, &pgpEnabled, &j.PGPRecipientPublicKey, &j.PGPSignerPrivateKey, &j.PGPSignerPassphrase, &j.PGPOurPublicKey, &j.PGPFileExtension, &reqCtrl, &j.ControlFileExtension, &strictOrder, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
+		var enabled, scbHashEnabled, scbHashFullReport, scbAutoRename, pgpEnabled, reqCtrl, autoGenCtrl, strictOrder int
+		if err := rows.Scan(&j.ID, &j.Name, &j.CronExpr, &j.SourceUserID, &j.SourceDir, &j.FilePattern, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteSSHPrivateKey, &j.RemoteSSHPassphrase, &j.RemoteDir, &j.PostAction, &j.ArchiveDir, &enabled, &scbHashEnabled, &j.SCBHashMode, &scbHashFullReport, &j.SCBHashReportDir, &scbAutoRename, &j.SCBCorpGroup, &j.SCBCorpID, &pgpEnabled, &j.PGPRecipientPublicKey, &j.PGPSignerPrivateKey, &j.PGPSignerPassphrase, &j.PGPOurPublicKey, &j.PGPFileExtension, &reqCtrl, &autoGenCtrl, &j.ControlFileExtension, &strictOrder, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
 			return nil, err
 		}
 		j.Enabled = enabled == 1
+		j.SCBHashEnabled = scbHashEnabled == 1
+		j.SCBHashFullReport = scbHashFullReport == 1
+		j.SCBAutoRename = scbAutoRename == 1
 		j.PGPEnabled = pgpEnabled == 1
 		j.RequireControlFile = reqCtrl == 1
+		j.AutoGenerateControlFile = autoGenCtrl == 1
 		j.StrictOrdering = strictOrder == 1
 		jobs = append(jobs, j)
 	}
@@ -1423,16 +1495,35 @@ func (d *DB) SaveOutboundJob(j *models.OutboundJob) error {
 	if j.Enabled {
 		enabled = 1
 	}
+	scbHashEnabled := 0
+	if j.SCBHashEnabled {
+		scbHashEnabled = 1
+	}
+	if j.SCBHashMode == "" {
+		j.SCBHashMode = "payment"
+	}
+	scbHashFullReport := 0
+	if j.SCBHashFullReport {
+		scbHashFullReport = 1
+	}
+	scbAutoRename := 0
+	if j.SCBAutoRename {
+		scbAutoRename = 1
+	}
 	pgpEnabled := 0
 	if j.PGPEnabled {
 		pgpEnabled = 1
 	}
 	if j.PGPFileExtension == "" {
-		j.PGPFileExtension = ".pgp"
+		j.PGPFileExtension = ".gpg"
 	}
 	reqCtrl := 0
 	if j.RequireControlFile {
 		reqCtrl = 1
+	}
+	autoGenCtrl := 0
+	if j.AutoGenerateControlFile {
+		autoGenCtrl = 1
 	}
 	if j.ControlFileExtension == "" {
 		j.ControlFileExtension = ".ctrl"
@@ -1444,9 +1535,9 @@ func (d *DB) SaveOutboundJob(j *models.OutboundJob) error {
 
 	if j.ID == 0 {
 		res, err := d.conn.Exec(`
-			INSERT INTO outbound_jobs (name, cron_expr, source_user_id, source_dir, file_pattern, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, post_action, archive_dir, enabled, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_our_public_key, pgp_file_extension, require_control_file, control_file_extension, strict_ordering)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		`, j.Name, j.CronExpr, j.SourceUserID, j.SourceDir, j.FilePattern, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteDir, j.PostAction, j.ArchiveDir, enabled, pgpEnabled, j.PGPRecipientPublicKey, j.PGPSignerPrivateKey, j.PGPSignerPassphrase, j.PGPOurPublicKey, j.PGPFileExtension, reqCtrl, j.ControlFileExtension, strictOrder)
+			INSERT INTO outbound_jobs (name, cron_expr, source_user_id, source_dir, file_pattern, protocol, remote_host, remote_port, remote_user, remote_password, remote_ssh_private_key, remote_ssh_passphrase, remote_dir, post_action, archive_dir, enabled, scb_hash_enabled, scb_hash_mode, scb_hash_full_report, scb_hash_report_dir, scb_auto_rename, scb_corp_group, scb_corp_id, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_our_public_key, pgp_file_extension, require_control_file, auto_generate_control_file, control_file_extension, strict_ordering)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`, j.Name, j.CronExpr, j.SourceUserID, j.SourceDir, j.FilePattern, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteSSHPrivateKey, j.RemoteSSHPassphrase, j.RemoteDir, j.PostAction, j.ArchiveDir, enabled, scbHashEnabled, j.SCBHashMode, scbHashFullReport, j.SCBHashReportDir, scbAutoRename, j.SCBCorpGroup, j.SCBCorpID, pgpEnabled, j.PGPRecipientPublicKey, j.PGPSignerPrivateKey, j.PGPSignerPassphrase, j.PGPOurPublicKey, j.PGPFileExtension, reqCtrl, autoGenCtrl, j.ControlFileExtension, strictOrder)
 		if err != nil {
 			return err
 		}
@@ -1457,9 +1548,9 @@ func (d *DB) SaveOutboundJob(j *models.OutboundJob) error {
 
 	_, err := d.conn.Exec(`
 		UPDATE outbound_jobs
-		SET name=?, cron_expr=?, source_user_id=?, source_dir=?, file_pattern=?, protocol=?, remote_host=?, remote_port=?, remote_user=?, remote_password=?, remote_dir=?, post_action=?, archive_dir=?, enabled=?, pgp_enabled=?, pgp_recipient_public_key=?, pgp_signer_private_key=?, pgp_signer_passphrase=?, pgp_our_public_key=?, pgp_file_extension=?, require_control_file=?, control_file_extension=?, strict_ordering=?, updated_at=CURRENT_TIMESTAMP
+		SET name=?, cron_expr=?, source_user_id=?, source_dir=?, file_pattern=?, protocol=?, remote_host=?, remote_port=?, remote_user=?, remote_password=?, remote_ssh_private_key=?, remote_ssh_passphrase=?, remote_dir=?, post_action=?, archive_dir=?, enabled=?, scb_hash_enabled=?, scb_hash_mode=?, scb_hash_full_report=?, scb_hash_report_dir=?, scb_auto_rename=?, scb_corp_group=?, scb_corp_id=?, pgp_enabled=?, pgp_recipient_public_key=?, pgp_signer_private_key=?, pgp_signer_passphrase=?, pgp_our_public_key=?, pgp_file_extension=?, require_control_file=?, auto_generate_control_file=?, control_file_extension=?, strict_ordering=?, updated_at=CURRENT_TIMESTAMP
 		WHERE id=?
-	`, j.Name, j.CronExpr, j.SourceUserID, j.SourceDir, j.FilePattern, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteDir, j.PostAction, j.ArchiveDir, enabled, pgpEnabled, j.PGPRecipientPublicKey, j.PGPSignerPrivateKey, j.PGPSignerPassphrase, j.PGPOurPublicKey, j.PGPFileExtension, reqCtrl, j.ControlFileExtension, strictOrder, j.ID)
+	`, j.Name, j.CronExpr, j.SourceUserID, j.SourceDir, j.FilePattern, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteSSHPrivateKey, j.RemoteSSHPassphrase, j.RemoteDir, j.PostAction, j.ArchiveDir, enabled, scbHashEnabled, j.SCBHashMode, scbHashFullReport, j.SCBHashReportDir, scbAutoRename, j.SCBCorpGroup, j.SCBCorpID, pgpEnabled, j.PGPRecipientPublicKey, j.PGPSignerPrivateKey, j.PGPSignerPassphrase, j.PGPOurPublicKey, j.PGPFileExtension, reqCtrl, autoGenCtrl, j.ControlFileExtension, strictOrder, j.ID)
 	return err
 }
 
@@ -1490,7 +1581,7 @@ func (d *DB) ListInboundPullJobs() ([]models.InboundPullJob, error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
-	rows, err := d.conn.Query("SELECT id, name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM inbound_pull_jobs")
+	rows, err := d.conn.Query("SELECT id, name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_ssh_private_key, remote_ssh_passphrase, remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM inbound_pull_jobs")
 	if err != nil {
 		return nil, err
 	}
@@ -1500,7 +1591,7 @@ func (d *DB) ListInboundPullJobs() ([]models.InboundPullJob, error) {
 	for rows.Next() {
 		var j models.InboundPullJob
 		var reqCtrl, decryptEnabled, enabled int
-		if err := rows.Scan(&j.ID, &j.Name, &j.CronExpr, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteDir, &j.FilePattern, &j.LocalUserID, &j.LocalDir, &reqCtrl, &j.ControlFileExtension, &decryptEnabled, &j.PGPPrivateKey, &j.PGPPassphrase, &j.RemotePostAction, &j.RemoteArchiveDir, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
+		if err := rows.Scan(&j.ID, &j.Name, &j.CronExpr, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteSSHPrivateKey, &j.RemoteSSHPassphrase, &j.RemoteDir, &j.FilePattern, &j.LocalUserID, &j.LocalDir, &reqCtrl, &j.ControlFileExtension, &decryptEnabled, &j.PGPPrivateKey, &j.PGPPassphrase, &j.RemotePostAction, &j.RemoteArchiveDir, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
 			return nil, err
 		}
 		j.RequireControlFile = reqCtrl == 1
@@ -1518,7 +1609,7 @@ func (d *DB) GetInboundPullJob(id int64) (*models.InboundPullJob, error) {
 
 	var j models.InboundPullJob
 	var reqCtrl, decryptEnabled, enabled int
-	err := d.conn.QueryRow("SELECT id, name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM inbound_pull_jobs WHERE id=?", id).Scan(&j.ID, &j.Name, &j.CronExpr, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteDir, &j.FilePattern, &j.LocalUserID, &j.LocalDir, &reqCtrl, &j.ControlFileExtension, &decryptEnabled, &j.PGPPrivateKey, &j.PGPPassphrase, &j.RemotePostAction, &j.RemoteArchiveDir, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt)
+	err := d.conn.QueryRow("SELECT id, name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_ssh_private_key, remote_ssh_passphrase, remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled, last_run_at, last_status, last_error, created_at, updated_at FROM inbound_pull_jobs WHERE id=?", id).Scan(&j.ID, &j.Name, &j.CronExpr, &j.Protocol, &j.RemoteHost, &j.RemotePort, &j.RemoteUser, &j.RemotePassword, &j.RemoteSSHPrivateKey, &j.RemoteSSHPassphrase, &j.RemoteDir, &j.FilePattern, &j.LocalUserID, &j.LocalDir, &reqCtrl, &j.ControlFileExtension, &decryptEnabled, &j.PGPPrivateKey, &j.PGPPassphrase, &j.RemotePostAction, &j.RemoteArchiveDir, &enabled, &j.LastRunAt, &j.LastStatus, &j.LastError, &j.CreatedAt, &j.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -1554,9 +1645,9 @@ func (d *DB) SaveInboundPullJob(j *models.InboundPullJob) error {
 
 	if j.ID == 0 {
 		res, err := d.conn.Exec(`
-			INSERT INTO inbound_pull_jobs (name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		`, j.Name, j.CronExpr, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteDir, j.FilePattern, j.LocalUserID, j.LocalDir, reqCtrl, j.ControlFileExtension, decryptEnabled, j.PGPPrivateKey, j.PGPPassphrase, j.RemotePostAction, j.RemoteArchiveDir, enabled)
+			INSERT INTO inbound_pull_jobs (name, cron_expr, protocol, remote_host, remote_port, remote_user, remote_password, remote_ssh_private_key, remote_ssh_passphrase, remote_dir, file_pattern, local_user_id, local_dir, require_control_file, control_file_extension, pgp_decrypt_enabled, pgp_private_key, pgp_passphrase, remote_post_action, remote_archive_dir, enabled)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`, j.Name, j.CronExpr, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteSSHPrivateKey, j.RemoteSSHPassphrase, j.RemoteDir, j.FilePattern, j.LocalUserID, j.LocalDir, reqCtrl, j.ControlFileExtension, decryptEnabled, j.PGPPrivateKey, j.PGPPassphrase, j.RemotePostAction, j.RemoteArchiveDir, enabled)
 		if err != nil {
 			return err
 		}
@@ -1567,9 +1658,9 @@ func (d *DB) SaveInboundPullJob(j *models.InboundPullJob) error {
 
 	_, err := d.conn.Exec(`
 		UPDATE inbound_pull_jobs
-		SET name=?, cron_expr=?, protocol=?, remote_host=?, remote_port=?, remote_user=?, remote_password=?, remote_dir=?, file_pattern=?, local_user_id=?, local_dir=?, require_control_file=?, control_file_extension=?, pgp_decrypt_enabled=?, pgp_private_key=?, pgp_passphrase=?, remote_post_action=?, remote_archive_dir=?, enabled=?, updated_at=CURRENT_TIMESTAMP
+		SET name=?, cron_expr=?, protocol=?, remote_host=?, remote_port=?, remote_user=?, remote_password=?, remote_ssh_private_key=?, remote_ssh_passphrase=?, remote_dir=?, file_pattern=?, local_user_id=?, local_dir=?, require_control_file=?, control_file_extension=?, pgp_decrypt_enabled=?, pgp_private_key=?, pgp_passphrase=?, remote_post_action=?, remote_archive_dir=?, enabled=?, updated_at=CURRENT_TIMESTAMP
 		WHERE id=?
-	`, j.Name, j.CronExpr, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteDir, j.FilePattern, j.LocalUserID, j.LocalDir, reqCtrl, j.ControlFileExtension, decryptEnabled, j.PGPPrivateKey, j.PGPPassphrase, j.RemotePostAction, j.RemoteArchiveDir, enabled, j.ID)
+	`, j.Name, j.CronExpr, j.Protocol, j.RemoteHost, j.RemotePort, j.RemoteUser, j.RemotePassword, j.RemoteSSHPrivateKey, j.RemoteSSHPassphrase, j.RemoteDir, j.FilePattern, j.LocalUserID, j.LocalDir, reqCtrl, j.ControlFileExtension, decryptEnabled, j.PGPPrivateKey, j.PGPPassphrase, j.RemotePostAction, j.RemoteArchiveDir, enabled, j.ID)
 	return err
 }
 

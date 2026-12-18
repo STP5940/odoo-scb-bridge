@@ -188,3 +188,55 @@ func TestDecryptFilePGP(t *testing.T) {
 		t.Fatalf("expected error when decrypting with wrong key, got nil")
 	}
 }
+
+func TestEncryptFilePGPBinaryAndFileNameHint(t *testing.T) {
+	pub, priv, err := GeneratePGPKeyPair("SCB Binary", "scb@test.com", "")
+	if err != nil {
+		t.Fatalf("GeneratePGPKeyPair: %v", err)
+	}
+	tmpDir := t.TempDir()
+	src := filepath.Join(tmpDir, "odoo_scbhash_99999_BulkERP_Demo.txt")
+	dst := filepath.Join(tmpDir, "BulkERP_Demo.txt.gpg")
+	plain := "001SCB BINARY TEST\r\n999000001\r\n"
+	if err := os.WriteFile(src, []byte(plain), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := EncryptFilePGPWithOptions(src, dst, pub, "", "", PGPEncryptOptions{
+		FileName: "BulkERP_Demo.txt",
+		Binary:   true,
+	}); err != nil {
+		t.Fatalf("EncryptFilePGPWithOptions: %v", err)
+	}
+
+	encBytes, err := os.ReadFile(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(encBytes), "-----BEGIN PGP MESSAGE-----") {
+		t.Fatalf("expected binary OpenPGP output for .gpg, got ASCII armor")
+	}
+
+	// Verify literal packet filename hint is the clean original name
+	privEntities, err := openpgp.ReadArmoredKeyRing(strings.NewReader(priv))
+	if err != nil {
+		t.Fatal(err)
+	}
+	md, err := openpgp.ReadMessage(bytes.NewReader(encBytes), privEntities, nil, nil)
+	if err != nil {
+		t.Fatalf("ReadMessage on binary OpenPGP: %v", err)
+	}
+	if md.LiteralData == nil || md.LiteralData.FileName != "BulkERP_Demo.txt" {
+		t.Errorf("expected literal FileName %q, got %+v", "BulkERP_Demo.txt", md.LiteralData)
+	}
+
+	// Verify DecryptFilePGP handles binary OpenPGP cleanly
+	decPath := filepath.Join(tmpDir, "dec.txt")
+	if err := DecryptFilePGP(dst, decPath, priv, ""); err != nil {
+		t.Fatalf("DecryptFilePGP on binary .gpg: %v", err)
+	}
+	got, _ := os.ReadFile(decPath)
+	if string(got) != plain {
+		t.Errorf("decrypted mismatch: got %q, want %q", string(got), plain)
+	}
+}

@@ -241,18 +241,28 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 			remote_host TEXT NOT NULL,
 			remote_port INTEGER DEFAULT 22,
 			remote_user TEXT NOT NULL,
-			remote_password TEXT NOT NULL,
+			remote_password TEXT NOT NULL DEFAULT '',
+			remote_ssh_private_key TEXT DEFAULT '',
+			remote_ssh_passphrase TEXT DEFAULT '',
 			remote_dir TEXT NOT NULL,
 			post_action TEXT DEFAULT 'archive',
 			archive_dir TEXT DEFAULT '',
 			enabled INTEGER DEFAULT 1,
+			scb_hash_enabled INTEGER NOT NULL DEFAULT 0,
+			scb_hash_mode TEXT DEFAULT 'payment',
+			scb_hash_full_report INTEGER NOT NULL DEFAULT 0,
+			scb_hash_report_dir TEXT DEFAULT '',
+			scb_auto_rename INTEGER NOT NULL DEFAULT 0,
+			scb_corp_group TEXT DEFAULT '',
+			scb_corp_id TEXT DEFAULT '',
 			pgp_enabled INTEGER NOT NULL DEFAULT 0,
 			pgp_recipient_public_key TEXT DEFAULT '',
 			pgp_signer_private_key TEXT DEFAULT '',
 			pgp_signer_passphrase TEXT DEFAULT '',
 			pgp_our_public_key TEXT DEFAULT '',
-			pgp_file_extension TEXT DEFAULT '.pgp',
+			pgp_file_extension TEXT DEFAULT '.gpg',
 			require_control_file INTEGER NOT NULL DEFAULT 0,
+			auto_generate_control_file INTEGER NOT NULL DEFAULT 0,
 			control_file_extension TEXT DEFAULT '.ctrl',
 			strict_ordering INTEGER NOT NULL DEFAULT 1,
 			last_run_at DATETIME,
@@ -270,7 +280,9 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 			remote_host TEXT NOT NULL,
 			remote_port INTEGER DEFAULT 22,
 			remote_user TEXT NOT NULL,
-			remote_password TEXT NOT NULL,
+			remote_password TEXT NOT NULL DEFAULT '',
+			remote_ssh_private_key TEXT DEFAULT '',
+			remote_ssh_passphrase TEXT DEFAULT '',
 			remote_dir TEXT NOT NULL,
 			file_pattern TEXT DEFAULT '*.*',
 			local_user_id INTEGER NOT NULL DEFAULT 0,
@@ -436,12 +448,14 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 		INSERT INTO outbound_jobs (
 			id, name, cron_expr, source_user_id, source_dir, file_pattern, protocol,
 			remote_host, remote_port, remote_user, remote_password, remote_dir, post_action, archive_dir,
-			enabled, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension,
-			require_control_file, control_file_extension, strict_ordering, last_status
+			enabled, scb_hash_enabled, scb_hash_mode, scb_hash_full_report,
+			pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension,
+			require_control_file, auto_generate_control_file, control_file_extension, strict_ordering, last_status
 		) VALUES (
-			1, ?, '0 0,30 6-21 * * *', 1, ?, '*.*', 'sftp',
-			'157.85.102.241', 22, 'scb_uat_user', 'ScbDevPass!2026', '/upload',
-			'archive', '', 0, 1, ?, ?, '', '.pgp', 1, '.ctrl', 1, 'IDLE'
+			1, ?, '0 0 6-20 * * *', 1, ?, '*.txt', 'sftp',
+			'ctfsservice-uat.se.scb.co.th', 22, 'ctfssftpuat001.username', '', '/outbound/payment_transaction/',
+			'archive', '', 0, 1, 'payment', 0,
+			1, ?, ?, '', '.gpg', 0, 1, '.ctrl', 1, 'IDLE'
 		)
 	`, devOutboundName, odooDevToScb, SamplePGPPublicKey, SamplePGPPrivateKey)
 	if err != nil {
@@ -454,12 +468,14 @@ func (d *DB) SeedInitialData() (*SeedResultSummary, error) {
 		INSERT INTO outbound_jobs (
 			id, name, cron_expr, source_user_id, source_dir, file_pattern, protocol,
 			remote_host, remote_port, remote_user, remote_password, remote_dir, post_action, archive_dir,
-			enabled, pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension,
-			require_control_file, control_file_extension, strict_ordering, last_status
+			enabled, scb_hash_enabled, scb_hash_mode, scb_hash_full_report,
+			pgp_enabled, pgp_recipient_public_key, pgp_signer_private_key, pgp_signer_passphrase, pgp_file_extension,
+			require_control_file, auto_generate_control_file, control_file_extension, strict_ordering, last_status
 		) VALUES (
-			2, ?, '0 0,30 6-21 * * *', 3, ?, '*.*', 'sftp',
-			'sftp.scb.co.th', 22, 'ascend_scb_prod', 'ScbProdSecurePass!2026', '/upload',
-			'archive', '', 0, 1, ?, ?, '', '.pgp', 1, '.ctrl', 1, 'IDLE'
+			2, ?, '0 0 6-20 * * *', 3, ?, '*.txt', 'sftp',
+			'ctfsservice.scb.co.th', 22, 'ctfssftpprd001.username', '', '/outbound/payment_transaction/',
+			'archive', '', 0, 1, 'payment', 0,
+			1, ?, ?, '', '.gpg', 0, 1, '.ctrl', 1, 'IDLE'
 		)
 	`, prodOutboundName, odooProdToScb, SamplePGPPublicKey, SamplePGPPrivateKey)
 	if err != nil {

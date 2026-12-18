@@ -148,8 +148,19 @@ func NormalizePGPArmor(s string) string {
 	return strings.TrimSpace(s) + "\n"
 }
 
+// PGPEncryptOptions customizes OpenPGP encryption output.
+type PGPEncryptOptions struct {
+	FileName string // Literal packet filename hint (defaults to filepath.Base(srcPath))
+	Binary   bool   // When true, writes standard binary OpenPGP (e.g. .gpg); when false, writes ASCII-armored PGP MESSAGE
+}
+
 // EncryptFilePGP encrypts srcPath to dstPath using recipient's public key, optionally signing with signer's private key.
 func EncryptFilePGP(srcPath, dstPath string, recipientPubKeyArmored, signerPrivKeyArmored, passphrase string) error {
+	return EncryptFilePGPWithOptions(srcPath, dstPath, recipientPubKeyArmored, signerPrivKeyArmored, passphrase, PGPEncryptOptions{})
+}
+
+// EncryptFilePGPWithOptions encrypts srcPath to dstPath with explicit filename hint and binary/armored output mode.
+func EncryptFilePGPWithOptions(srcPath, dstPath string, recipientPubKeyArmored, signerPrivKeyArmored, passphrase string, opts PGPEncryptOptions) error {
 	trimmedPub := NormalizePGPArmor(recipientPubKeyArmored)
 	if trimmedPub == "" {
 		return fmt.Errorf("recipient public key is required for PGP encryption")
@@ -207,21 +218,29 @@ func EncryptFilePGP(srcPath, dstPath string, recipientPubKeyArmored, signerPrivK
 	}
 	defer dstFile.Close()
 
-	// Write ASCII Armored PGP Message
-	armoredWriter, err := armor.Encode(dstFile, "PGP MESSAGE", nil)
-	if err != nil {
-		return fmt.Errorf("encode armor: %w", err)
-	}
+	var targetWriter io.Writer = dstFile
+	var armoredWriter io.WriteCloser
 	var armorClosed bool
-	defer func() {
-		if !armorClosed {
-			_ = armoredWriter.Close()
+	if !opts.Binary {
+		armoredWriter, err = armor.Encode(dstFile, "PGP MESSAGE", nil)
+		if err != nil {
+			return fmt.Errorf("encode armor: %w", err)
 		}
-	}()
+		defer func() {
+			if !armorClosed {
+				_ = armoredWriter.Close()
+			}
+		}()
+		targetWriter = armoredWriter
+	}
 
+	hintName := strings.TrimSpace(opts.FileName)
+	if hintName == "" {
+		hintName = filepath.Base(srcPath)
+	}
 	hints := &openpgp.FileHints{
 		IsBinary: true,
-		FileName: filepath.Base(srcPath),
+		FileName: hintName,
 		ModTime:  stat.ModTime(),
 	}
 
@@ -229,7 +248,7 @@ func EncryptFilePGP(srcPath, dstPath string, recipientPubKeyArmored, signerPrivK
 		DefaultCipher: packet.CipherAES256,
 	}
 
-	plaintextPipe, err := openpgp.Encrypt(armoredWriter, recipientEntities, signerEntity, hints, config)
+	plaintextPipe, err := openpgp.Encrypt(targetWriter, recipientEntities, signerEntity, hints, config)
 	if err != nil {
 		return fmt.Errorf("init pgp encryption: %w", err)
 	}
@@ -243,9 +262,11 @@ func EncryptFilePGP(srcPath, dstPath string, recipientPubKeyArmored, signerPrivK
 		return fmt.Errorf("close encryption pipe: %w", err)
 	}
 
-	armorClosed = true
-	if err := armoredWriter.Close(); err != nil {
-		return fmt.Errorf("close armored writer: %w", err)
+	if armoredWriter != nil {
+		armorClosed = true
+		if err := armoredWriter.Close(); err != nil {
+			return fmt.Errorf("close armored writer: %w", err)
+		}
 	}
 
 	return nil

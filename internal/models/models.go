@@ -43,23 +43,33 @@ type OutboundJob struct {
 	SourceDir      string     `json:"source_dir"`     // Folder to scan for files to push
 	FilePattern    string     `json:"file_pattern"`   // e.g. "*.txt", "*.*"
 	Protocol       string     `json:"protocol"`       // "sftp", "ftps", "ftp"
-	RemoteHost     string     `json:"remote_host"`
-	RemotePort     int        `json:"remote_port"`
-	RemoteUser     string     `json:"remote_user"`
-	RemotePassword string     `json:"remote_password"`
-	RemoteDir      string     `json:"remote_dir"`  // Target path on remote host
-	PostAction     string     `json:"post_action"` // "delete", "archive", "none"
-	ArchiveDir     string     `json:"archive_dir"` // If post_action is "archive"
-	Enabled        bool       `json:"enabled"`
-	PGPEnabled             bool       `json:"pgp_enabled"`
-	PGPRecipientPublicKey  string     `json:"pgp_recipient_public_key"`
-	PGPSignerPrivateKey    string     `json:"pgp_signer_private_key"`
-	PGPSignerPassphrase    string     `json:"pgp_signer_passphrase"`
-	PGPOurPublicKey        string     `json:"pgp_our_public_key"`
-	PGPFileExtension       string     `json:"pgp_file_extension"`
-	RequireControlFile     bool       `json:"require_control_file"`
-	ControlFileExtension   string     `json:"control_file_extension"`
-	StrictOrdering         bool       `json:"strict_ordering"`
+	RemoteHost              string     `json:"remote_host"`
+	RemotePort              int        `json:"remote_port"`
+	RemoteUser              string     `json:"remote_user"`
+	RemotePassword          string     `json:"remote_password"`
+	RemoteSSHPrivateKey     string     `json:"remote_ssh_private_key"`
+	RemoteSSHPassphrase     string     `json:"remote_ssh_passphrase"`
+	RemoteDir               string     `json:"remote_dir"`  // Target path on remote host
+	PostAction              string     `json:"post_action"` // "delete", "archive", "none"
+	ArchiveDir              string     `json:"archive_dir"` // If post_action is "archive"
+	Enabled                 bool       `json:"enabled"`
+	SCBHashEnabled          bool       `json:"scb_hash_enabled"`
+	SCBHashMode             string     `json:"scb_hash_mode"` // "payment", "promptpay", "sha1only", "preregister", "directdebit"
+	SCBHashFullReport       bool       `json:"scb_hash_full_report"`
+	SCBHashReportDir        string     `json:"scb_hash_report_dir"`
+	SCBAutoRename           bool       `json:"scb_auto_rename"`
+	SCBCorpGroup            string     `json:"scb_corp_group"`
+	SCBCorpID               string     `json:"scb_corp_id"`
+	PGPEnabled              bool       `json:"pgp_enabled"`
+	PGPRecipientPublicKey   string     `json:"pgp_recipient_public_key"`
+	PGPSignerPrivateKey     string     `json:"pgp_signer_private_key"`
+	PGPSignerPassphrase     string     `json:"pgp_signer_passphrase"`
+	PGPOurPublicKey         string     `json:"pgp_our_public_key"`
+	PGPFileExtension        string     `json:"pgp_file_extension"`
+	RequireControlFile      bool       `json:"require_control_file"`
+	AutoGenerateControlFile bool       `json:"auto_generate_control_file"`
+	ControlFileExtension    string     `json:"control_file_extension"`
+	StrictOrdering          bool       `json:"strict_ordering"`
 	LastRunAt              *time.Time `json:"last_run_at"`
 	LastStatus     string     `json:"last_status"`
 	LastError      string     `json:"last_error"`
@@ -77,6 +87,8 @@ type InboundPullJob struct {
 	RemotePort           int        `json:"remote_port"`
 	RemoteUser           string     `json:"remote_user"`
 	RemotePassword       string     `json:"remote_password"`
+	RemoteSSHPrivateKey  string     `json:"remote_ssh_private_key"`
+	RemoteSSHPassphrase  string     `json:"remote_ssh_passphrase"`
 	RemoteDir            string     `json:"remote_dir"`
 	FilePattern          string     `json:"file_pattern"`
 	LocalUserID          int64      `json:"local_user_id"` // Local SFTP account to receive downloaded files
@@ -155,4 +167,24 @@ type SFTPBlockedIP struct {
 	Username       string    `json:"username"`
 	FailedAttempts int       `json:"failed_attempts"`
 	BlockedUntil   time.Time `json:"blocked_until"`
+}
+
+// MCPSettings configures the embedded Remote MCP Server.
+type MCPSettings struct {
+	Enabled      bool   `json:"enabled"`
+	ListenAddr   string `json:"listen_addr"`
+	AllowedCIDRs string `json:"allowed_cidrs"`
+	AllowActions bool   `json:"allow_actions"`
+}
+
+// MCPToken represents a revocable API token for the embedded MCP Server.
+// Only the SHA-256 hash is stored in SQLite; plaintext is shown once on creation.
+type MCPToken struct {
+	ID           int64      `json:"id"`
+	Name         string     `json:"name"`
+	TokenPrefix  string     `json:"token_prefix"`
+	AllowActions bool       `json:"allow_actions"`
+	Enabled      bool       `json:"enabled"`
+	CreatedAt    time.Time  `json:"created_at"`
+	LastUsedAt   *time.Time `json:"last_used_at,omitempty"`
 }

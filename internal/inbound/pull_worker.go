@@ -52,11 +52,14 @@ func (w *PullWorker) ExecuteJob(job *models.InboundPullJob) error {
 }
 
 func (w *PullWorker) pullViaSFTP(job *models.InboundPullJob) error {
+	authMethods, err := utils.BuildSSHAuthMethods(job.RemotePassword, job.RemoteSSHPrivateKey, job.RemoteSSHPassphrase)
+	if err != nil {
+		w.db.UpdateInboundPullJobStatus(job.ID, "FAILED", fmt.Sprintf("SSH auth config error: %v", err))
+		return err
+	}
 	config := &ssh.ClientConfig{
-		User: job.RemoteUser,
-		Auth: []ssh.AuthMethod{
-			ssh.Password(job.RemotePassword),
-		},
+		User:            job.RemoteUser,
+		Auth:            authMethods,
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		Timeout:         15 * time.Second,
 	}
@@ -128,18 +131,10 @@ func (w *PullWorker) pullViaSFTP(job *models.InboundPullJob) error {
 			continue
 		}
 
-		// Check companion control file on remote
+		// Check companion control file on remote (supports SCB BRD v1.5: <base>.txt.gpg + <base>.ctrl)
 		var companionCtrlName string
 		if job.RequireControlFile {
-			candidates := []string{
-				fileName + ctrlExt,
-				fileName + ".gpg" + ctrlExt,
-				fileName + ".pgp" + ctrlExt,
-			}
-			if ext := path.Ext(fileName); ext != "" {
-				candidates = append(candidates, strings.TrimSuffix(fileName, ext)+ctrlExt)
-			}
-			for _, cand := range candidates {
+			for _, cand := range ControlFileCandidates(fileName, ctrlExt) {
 				if _, ok := remoteFileMap[cand]; ok {
 					companionCtrlName = cand
 					break
@@ -396,19 +391,79 @@ func hostFromAddr(addr net.Addr) string {
 	return addr.String()
 }
 
+// ControlFileCandidates returns possible companion control file names for a remote data file,
+// prioritizing SCB BRD v1.5 Page 9 format (e.g. Demo001_20260110_DCP_1700.txt.gpg -> Demo001_20260110_DCP_1700.ctrl).
+func ControlFileCandidates(fileName, ctrlExt string) []string {
+	ext := strings.TrimSpace(ctrlExt)
+	if ext == "" {
+		ext = ".ctrl"
+	}
+	if !strings.HasPrefix(ext, ".") {
+		ext = "." + ext
+	}
+	seen := make(map[string]struct{})
+	var result []string
+	add := func(cand string) {
+		if cand == "" {
+			return
+		}
+		if _, ok := seen[cand]; !ok {
+			seen[cand] = struct{}{}
+			result = append(result, cand)
+		}
+	}
+
+	// 1. BRD v1.5: strip .gpg/.pgp and .txt (Demo001_20260110_DCP_1700.txt.gpg -> Demo001_20260110_DCP_1700.ctrl)
+	base := fileName
+	lower := strings.ToLower(base)
+	if strings.HasSuffix(lower, ".gpg") || strings.HasSuffix(lower, ".pgp") {
+		base = base[:len(base)-4]
+		lower = strings.ToLower(base)
+	}
+	if strings.HasSuffix(lower, ".txt") {
+		add(base[:len(base)-4] + ext)
+	}
+	// 2. Single-extension strip (e.g. .txt.ctrl)
+	if base != fileName {
+		add(base + ext)
+	}
+	// 3. Direct suffix & legacy patterns
+	add(fileName + ext)
+	add(fileName + ".gpg" + ext)
+	add(fileName + ".pgp" + ext)
+	if fileExt := path.Ext(fileName); fileExt != "" {
+		add(strings.TrimSuffix(fileName, fileExt) + ext)
+	}
+	return result
+}
+
 // TestPullConnection checks network reachability, authentication, and remote directory access
 func TestPullConnection(job *models.InboundPullJob) error {
-	if job == nil || job.RemoteHost == "" || job.RemotePort < 1 || job.RemoteUser == "" || job.RemotePassword == "" {
-		return fmt.Errorf("host, valid port, username, and password are required")
+	if job == nil || job.RemoteHost == "" || job.RemotePort < 1 || job.RemoteUser == "" {
+		return fmt.Errorf("host, valid port, and username are required")
+	}
+	proto := strings.ToLower(job.Protocol)
+	if proto == "sftp" {
+		if job.RemotePassword == "" && strings.TrimSpace(job.RemoteSSHPrivateKey) == "" {
+			return fmt.Errorf("SFTP requires either a password or an SSH private key")
+		}
+	} else if proto == "ftp" || proto == "ftps" {
+		if job.RemotePassword == "" {
+			return fmt.Errorf("password is required for %s", job.Protocol)
+		}
 	}
 	addr := net.JoinHostPort(job.RemoteHost, fmt.Sprintf("%d", job.RemotePort))
-	switch strings.ToLower(job.Protocol) {
+	switch proto {
 	case "sftp":
+		authMethods, err := utils.BuildSSHAuthMethods(job.RemotePassword, job.RemoteSSHPrivateKey, job.RemoteSSHPassphrase)
+		if err != nil {
+			return err
+		}
 		config := &ssh.ClientConfig{
 			User:            job.RemoteUser,
-			Auth:            []ssh.AuthMethod{ssh.Password(job.RemotePassword)},
+			Auth:            authMethods,
 			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
-			Timeout:         10 * time.Second,
+			Timeout:         15 * time.Second,
 		}
 		sshClient, err := ssh.Dial("tcp", addr, config)
 		if err != nil {
