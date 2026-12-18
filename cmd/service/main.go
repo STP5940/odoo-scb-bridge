@@ -16,6 +16,7 @@ import (
 	"odoo-scb-bridge/internal/bridge"
 	"odoo-scb-bridge/internal/database"
 	"odoo-scb-bridge/internal/license"
+	"odoo-scb-bridge/internal/mcpserver"
 	"odoo-scb-bridge/internal/scheduler"
 	"odoo-scb-bridge/internal/server/sftp"
 
@@ -28,6 +29,7 @@ type program struct {
 	apiServer    *api.Server
 	scheduler    *scheduler.Manager
 	bridgeWorker *bridge.Worker
+	mcpManager   *mcpserver.Manager
 	license      *license.Manager
 	activationMu sync.Mutex
 }
@@ -95,8 +97,10 @@ func (p *program) run() {
 		p.bridgeWorker.TriggerBridgesForUsername(username)
 	})
 	p.scheduler = scheduler.NewManager(db)
+	p.mcpManager = mcpserver.NewManager(db, "http://127.0.0.1:9527")
 	p.license = license.NewManager(filepath.Join(baseDir, "data", "license.dat"))
 	p.apiServer = api.NewServer(9527, db, p.scheduler, p.sftpServer, p.license, p.startLicensedServices, p.stopLicensedServices)
+	p.apiServer.SetMCPManager(p.mcpManager)
 	go func() {
 		if err := p.apiServer.Start(); err != nil {
 			log.Printf("[Service] API server stopped: %v", err)
@@ -129,6 +133,11 @@ func (p *program) startLicensedServices() {
 	if p.bridgeWorker != nil {
 		p.bridgeWorker.StartWatcher(15 * time.Second)
 	}
+	if p.mcpManager != nil {
+		if err := p.mcpManager.StartIfEnabled(); err != nil {
+			log.Printf("[Service] Failed to start embedded MCP server: %v", err)
+		}
+	}
 }
 
 func (p *program) stopLicensedServices() {
@@ -143,6 +152,9 @@ func (p *program) stopLicensedServices() {
 	if p.bridgeWorker != nil {
 		p.bridgeWorker.StopWatcher()
 	}
+	if p.mcpManager != nil {
+		p.mcpManager.Stop()
+	}
 }
 
 func (p *program) Stop(s service.Service) error {
@@ -156,6 +168,9 @@ func (p *program) Stop(s service.Service) error {
 	}
 	if p.bridgeWorker != nil {
 		p.bridgeWorker.StopWatcher()
+	}
+	if p.mcpManager != nil {
+		p.mcpManager.Stop()
 	}
 	if p.apiServer != nil {
 		_ = p.apiServer.Stop()

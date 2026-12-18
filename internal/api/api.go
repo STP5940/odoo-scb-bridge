@@ -2,7 +2,9 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -19,8 +21,10 @@ import (
 	"odoo-scb-bridge/internal/database"
 	"odoo-scb-bridge/internal/inbound"
 	"odoo-scb-bridge/internal/license"
+	"odoo-scb-bridge/internal/mcpserver"
 	"odoo-scb-bridge/internal/models"
 	"odoo-scb-bridge/internal/outbound"
+	"odoo-scb-bridge/internal/scbhash"
 	"odoo-scb-bridge/internal/scheduler"
 	"odoo-scb-bridge/internal/server/sftp"
 	"odoo-scb-bridge/internal/ui"
@@ -34,6 +38,7 @@ type Server struct {
 	sftpServer   *sftp.Server
 	license      *license.Manager
 	bridgeWorker *bridge.Worker
+	mcpManager   *mcpserver.Manager
 	onActivate   func()
 	onDeactivate func()
 	srv          *http.Server
@@ -53,6 +58,11 @@ func NewServer(port int, db *database.DB, sch *scheduler.Manager, sftpSrv *sftp.
 		onDeactivate: onDeactivate,
 		running:      licenseManager != nil && licenseManager.Activated(),
 	}
+}
+
+// SetMCPManager attaches the embedded MCP server lifecycle manager.
+func (s *Server) SetMCPManager(mgr *mcpserver.Manager) {
+	s.mcpManager = mgr
 }
 
 func (s *Server) Start() error {
@@ -101,6 +111,11 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/pgp/generate", cors(s.requireLicense(s.handlePGPGenerate)))
 	mux.HandleFunc("/api/pgp/validate", cors(s.requireLicense(s.handlePGPValidate)))
 	mux.HandleFunc("/api/system/seed", cors(s.requireLicense(s.handleSystemSeed)))
+	mux.HandleFunc("/api/system/scb-hash/status", cors(s.requireLicense(s.handleSCBHashStatus)))
+	mux.HandleFunc("/api/system/scb-hash/test", cors(s.requireLicense(s.handleSCBHashTest)))
+	mux.HandleFunc("/api/mcp/settings", cors(s.requireLicense(s.handleMCPSettings)))
+	mux.HandleFunc("/api/mcp/tokens", cors(s.requireLicense(s.handleMCPTokens)))
+	mux.HandleFunc("/api/mcp/logs", cors(s.requireLicense(s.handleMCPLogs)))
 	mux.HandleFunc("/locales.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		_, _ = w.Write([]byte(ui.LocalesContent))
@@ -1054,7 +1069,7 @@ func (s *Server) handleOutboundTestConnection(w http.ResponseWriter, r *http.Req
 		return
 	}
 	var job models.OutboundJob
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16*1024)).Decode(&job); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024)).Decode(&job); err != nil {
 		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid connection settings"})
 		return
 	}
@@ -1177,7 +1192,7 @@ func (s *Server) handleInboundPullTestConnection(w http.ResponseWriter, r *http.
 		return
 	}
 	var job models.InboundPullJob
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16*1024)).Decode(&job); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024)).Decode(&job); err != nil {
 		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid connection settings"})
 		return
 	}
@@ -1336,6 +1351,358 @@ func (s *Server) handleSystemSeed(w http.ResponseWriter, r *http.Request) {
 	}
 
 	jsonResponse(w, http.StatusOK, summary)
+}
+
+func (s *Server) handleSCBHashStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	status := scbhash.CheckEnvironment("", "")
+	jsonResponse(w, http.StatusOK, status)
+}
+
+func (s *Server) handleSCBHashTest(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	env := scbhash.CheckEnvironment("", "")
+	if !env.Ready {
+		jsonResponse(w, http.StatusOK, map[string]interface{}{
+			"ok":    false,
+			"error": "SCBBCMHash environment not ready: " + env.Error,
+			"env":   env,
+		})
+		return
+	}
+
+	var fileBytes []byte
+	fileName := "self_test.txt"
+	mode := scbhash.ModeSHA1Only
+
+	ct := strings.ToLower(r.Header.Get("Content-Type"))
+	if strings.HasPrefix(ct, "multipart/form-data") {
+		r.Body = http.MaxBytesReader(w, r.Body, 10<<20) // 10 MB max
+		if err := r.ParseMultipartForm(10 << 20); err != nil {
+			jsonResponse(w, http.StatusBadRequest, map[string]interface{}{"ok": false, "error": "ไม่สามารถอ่านไฟล์ที่อัปโหลดได้: " + err.Error()})
+			return
+		}
+		if m := strings.TrimSpace(r.FormValue("mode")); m != "" {
+			mode = scbhash.NormalizeMode(m)
+		} else {
+			mode = scbhash.ModePayment
+		}
+		f, hdr, err := r.FormFile("file")
+		if err != nil {
+			jsonResponse(w, http.StatusBadRequest, map[string]interface{}{"ok": false, "error": "กรุณาเลือกไฟล์ .txt สำหรับทดสอบ"})
+			return
+		}
+		defer f.Close()
+		data, err := io.ReadAll(io.LimitReader(f, 10<<20))
+		if err != nil || len(data) == 0 {
+			jsonResponse(w, http.StatusBadRequest, map[string]interface{}{"ok": false, "error": "ไฟล์ว่างเปล่าหรือไม่สามารถอ่านได้"})
+			return
+		}
+		fileBytes = data
+		if hdr != nil && strings.TrimSpace(hdr.Filename) != "" {
+			fileName = filepath.Base(hdr.Filename)
+		}
+	} else {
+		// Quick self-test without uploading a file: verify Java + SCBBCMHash.jar executes end-to-end in sha1only mode
+		fileBytes = []byte("001TESTCORP    SCBSELFTEST                     20261218120000BCMSELFTEST\r\n")
+		fileName = "scb_hash_self_test.txt"
+		mode = scbhash.ModeSHA1Only
+	}
+
+	tmpDir, err := os.MkdirTemp("", "scbhash-test-*")
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]interface{}{"ok": false, "error": err.Error()})
+		return
+	}
+	defer os.RemoveAll(tmpDir)
+
+	safeName := strings.ReplaceAll(fileName, " ", "_")
+	inPath := filepath.Join(tmpDir, safeName)
+	outPath := filepath.Join(tmpDir, "hashed_"+safeName)
+	if err := os.WriteFile(inPath, fileBytes, 0600); err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]interface{}{"ok": false, "error": err.Error()})
+		return
+	}
+
+	start := time.Now()
+	res, err := scbhash.Run(r.Context(), inPath, outPath, scbhash.Options{
+		Mode:    mode,
+		Timeout: 60 * time.Second,
+	})
+	elapsedMs := time.Since(start).Milliseconds()
+
+	if err != nil {
+		var valErr *scbhash.ValidationError
+		if errors.As(err, &valErr) {
+			jsonResponse(w, http.StatusOK, map[string]interface{}{
+				"ok":                false,
+				"validation_failed": true,
+				"mode":              mode,
+				"file_name":         fileName,
+				"duration_ms":       elapsedMs,
+				"java_source":       env.JavaSource,
+				"error":             valErr.Details,
+			})
+			return
+		}
+		jsonResponse(w, http.StatusOK, map[string]interface{}{
+			"ok":          false,
+			"mode":        mode,
+			"file_name":   fileName,
+			"duration_ms": elapsedMs,
+			"java_source": env.JavaSource,
+			"error":       err.Error(),
+		})
+		return
+	}
+
+	jsonResponse(w, http.StatusOK, map[string]interface{}{
+		"ok":          true,
+		"mode":        mode,
+		"file_name":   fileName,
+		"hash_value":  res.HashValue,
+		"duration_ms": elapsedMs,
+		"java_source": env.JavaSource,
+	})
+}
+
+func (s *Server) handleMCPSettings(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		settings, err := s.db.GetMCPSettings()
+		if err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		running := false
+		lastErr := ""
+		if s.mcpManager != nil {
+			running, lastErr = s.mcpManager.Status()
+		}
+		tsIPs := mcpserver.DetectTailscaleIPs()
+		if tsIPs == nil {
+			tsIPs = []string{}
+		}
+		jsonResponse(w, http.StatusOK, map[string]interface{}{
+			"enabled":       settings.Enabled,
+			"listen_addr":   settings.ListenAddr,
+			"allowed_cidrs": settings.AllowedCIDRs,
+			"allow_actions": settings.AllowActions,
+			"running":       running,
+			"last_error":    lastErr,
+			"tailscale_ips": tsIPs,
+		})
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		var req models.MCPSettings
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16*1024)).Decode(&req); err != nil {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
+			return
+		}
+		// Validate config fail-closed before saving
+		if req.Enabled {
+			if _, err := mcpserver.New(mcpserver.Config{
+				ListenAddr:    req.ListenAddr,
+				BridgeAPIBase: fmt.Sprintf("http://127.0.0.1:%d", s.port),
+				TokenVerifier: s.db.VerifyMCPToken,
+				AllowedCIDRs:  strings.Split(req.AllowedCIDRs, ","),
+				AllowActions:  req.AllowActions,
+			}); err != nil {
+				jsonResponse(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+				return
+			}
+		}
+		if err := s.db.SaveMCPSettings(&req); err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		if s.mcpManager != nil {
+			if err := s.mcpManager.Restart(); err != nil {
+				jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "saved, but failed to start MCP server: " + err.Error()})
+				return
+			}
+		}
+		_ = s.db.LogAudit(models.AuditLog{
+			EventType: "MCP_SECURITY",
+			Protocol:  "MCP",
+			Username:  "admin",
+			ClientIP:  "127.0.0.1",
+			Status:    "SUCCESS",
+			Details:   fmt.Sprintf("MCP settings updated (enabled=%v, listen=%s)", req.Enabled, req.ListenAddr),
+			Timestamp: time.Now(),
+		})
+		running := false
+		lastErr := ""
+		if s.mcpManager != nil {
+			running, lastErr = s.mcpManager.Status()
+		}
+		jsonResponse(w, http.StatusOK, map[string]interface{}{
+			"status":     "saved",
+			"running":    running,
+			"last_error": lastErr,
+		})
+		return
+	}
+
+	http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+}
+
+func (s *Server) handleMCPTokens(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		tokens, err := s.db.ListMCPTokens()
+		if err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		jsonResponse(w, http.StatusOK, tokens)
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		var req struct {
+			Name         string `json:"name"`
+			AllowActions bool   `json:"allow_actions"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8*1024)).Decode(&req); err != nil {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
+			return
+		}
+		tok, plaintext, err := s.db.CreateMCPToken(req.Name, req.AllowActions)
+		if err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		_ = s.db.LogAudit(models.AuditLog{
+			EventType: "MCP_SECURITY",
+			Protocol:  "MCP",
+			Username:  "admin",
+			ClientIP:  "127.0.0.1",
+			Status:    "SUCCESS",
+			Details:   fmt.Sprintf("Created MCP token %q (%s, allow_actions=%v)", tok.Name, tok.TokenPrefix, tok.AllowActions),
+			Timestamp: time.Now(),
+		})
+		settings, _ := s.db.GetMCPSettings()
+		listen := "127.0.0.1:9528"
+		if settings != nil && settings.ListenAddr != "" {
+			listen = settings.ListenAddr
+		}
+		jsonResponse(w, http.StatusOK, map[string]interface{}{
+			"token":       tok,
+			"plaintext":   plaintext,
+			"mcp_url":     fmt.Sprintf("http://%s/mcp", listen),
+			"client_json": fmt.Sprintf("{\n  \"mcpServers\": {\n    \"odoo-scb-bridge\": {\n      \"url\": \"http://%s/mcp\",\n      \"headers\": {\n        \"Authorization\": \"Bearer %s\"\n      }\n    }\n  }\n}", listen, plaintext),
+		})
+		return
+	}
+
+	if r.Method == http.MethodPut {
+		var req struct {
+			ID      int64 `json:"id"`
+			Enabled bool  `json:"enabled"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4*1024)).Decode(&req); err != nil || req.ID <= 0 {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
+			return
+		}
+		if err := s.db.SetMCPTokenEnabled(req.ID, req.Enabled); err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		_ = s.db.LogAudit(models.AuditLog{
+			EventType: "MCP_SECURITY",
+			Protocol:  "MCP",
+			Username:  "admin",
+			ClientIP:  "127.0.0.1",
+			Status:    "SUCCESS",
+			Details:   fmt.Sprintf("Updated MCP token #%d enabled=%v", req.ID, req.Enabled),
+			Timestamp: time.Now(),
+		})
+		jsonResponse(w, http.StatusOK, map[string]string{"status": "updated"})
+		return
+	}
+
+	if r.Method == http.MethodDelete {
+		idStr := r.URL.Query().Get("id")
+		id, err := strconv.ParseInt(idStr, 10, 64)
+		if err != nil || id <= 0 {
+			jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "invalid token id"})
+			return
+		}
+		if err := s.db.DeleteMCPToken(id); err != nil {
+			jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		_ = s.db.LogAudit(models.AuditLog{
+			EventType: "MCP_SECURITY",
+			Protocol:  "MCP",
+			Username:  "admin",
+			ClientIP:  "127.0.0.1",
+			Status:    "SUCCESS",
+			Details:   fmt.Sprintf("Revoked and deleted MCP token #%d", id),
+			Timestamp: time.Now(),
+		})
+		jsonResponse(w, http.StatusOK, map[string]string{"status": "deleted"})
+		return
+	}
+
+	http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+}
+
+func (s *Server) handleMCPLogs(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	tokenName := strings.TrimSpace(r.URL.Query().Get("token_name"))
+	eventType := strings.TrimSpace(r.URL.Query().Get("event_type"))
+	search := strings.TrimSpace(r.URL.Query().Get("search"))
+	searchColumn := strings.TrimSpace(r.URL.Query().Get("search_column"))
+
+	page := 1
+	if p, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && p > 0 {
+		page = p
+	}
+	pageSize := 10
+	if ps, err := strconv.Atoi(r.URL.Query().Get("page_size")); err == nil && ps > 0 {
+		if ps > 200 {
+			ps = 200
+		}
+		pageSize = ps
+	}
+
+	total, err := s.db.CountMCPLogsFiltered(tokenName, eventType, search, searchColumn)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	totalPages := (total + pageSize - 1) / pageSize
+	if totalPages < 1 {
+		totalPages = 1
+	}
+	if page > totalPages {
+		page = totalPages
+	}
+	offset := (page - 1) * pageSize
+
+	logs, err := s.db.GetMCPLogsFiltered(pageSize, tokenName, eventType, search, searchColumn, offset)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	w.Header().Set("X-Total-Count", strconv.Itoa(total))
+	w.Header().Set("X-Total-Pages", strconv.Itoa(totalPages))
+	w.Header().Set("X-Page", strconv.Itoa(page))
+	w.Header().Set("X-Page-Size", strconv.Itoa(pageSize))
+	jsonResponse(w, http.StatusOK, logs)
 }
 
 func jsonResponse(w http.ResponseWriter, code int, data interface{}) {
