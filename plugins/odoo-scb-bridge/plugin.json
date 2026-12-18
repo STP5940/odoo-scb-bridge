@@ -1,0 +1,14 @@
+{
+  "name": "odoo-scb-bridge",
+  "displayName": "Odoo SCB Bridge",
+  "description": "Connect AI securely to your Odoo SCB Bridge server over Tailscale via Remote MCP to inspect service health, diagnose SCBBCMHash/PGP/SFTP/.ctrl transfer logs, test bank connectivity, and run safe operational actions.",
+  "version": "1.0.0",
+  "author": "sitthipong114",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "ตั้งค่าเชื่อมต่อ Odoo SCB Bridge (เปิดหน้ากรอก IP และ Token)",
+    "เช็กสถานะ Odoo SCB Bridge, SFTP, และ Java/SCBBCMHash บน Server ให้ที",
+    "ตรวจสอบ Audit Logs ล่าสุดว่ามีไฟล์ไหนส่งไป SCB ไม่ผ่าน หรือติด WAITING_CONTROL ไหม",
+    "ทดสอบการเชื่อมต่อ SCB sFTP ของ Outbound Job ทั้งหมดให้ที"
+  ]
+}

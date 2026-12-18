@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "odoo-scb-bridge-mcp": {
+      "command": "node",
+      "args": ["mcp-proxy.mjs"]
+    }
+  }
+}
