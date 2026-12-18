@@ -1,9 +1,10 @@
 # Odoo SCB Data Bridge System
 
 ระบบโอนย้ายไฟล์อัตโนมัติสำหรับเชื่อมต่อข้อมูลระหว่าง Odoo ERP และ ธนาคารไทยพาณิชย์ (SCB) พัฒนาด้วยสถาปัตยกรรมระดับองค์กร:
-- **Core Microservice (Go)**: ทำงานเป็น Windows Service เบื้องหลัง รองรับ Embedded SFTP Inbound Server, Cron Outbound Scheduler (FTPS/SFTP), Local REST API, และ SQLite Database สำหรับบันทึก Audit Logs และการตั้งค่า
-- **Service Monitor GUI (Electron Desktop App)**: หน้าต่างควบคุมและติดตามสถานะแบบ Desktop Application สไตล์ Visual Studio Code / Microsoft Fluent UI ทันสมัย ไม่เปิดหน้าต่าง Command Prompt
-- **Installer Wizard (Inno Setup)**: ตัวติดตั้งสำเร็จรูปพร้อมลงทะเบียน Windows Service และ Firewall Rules อัตโนมัติ
+- **Core Microservice (Go)**: ทำงานเป็น Windows Service เบื้องหลัง รองรับ Embedded SFTP Inbound Server, Cron Outbound Scheduler (FTPS/SFTP + SSH Private Key), **SCBBCMHash.jar** (SCB BRD v1.5 Validation + SHA-1 + `.ctrl`), **Embedded Remote MCP Server** สำหรับเชื่อมต่อ AI ผ่าน Tailscale, Local REST API, และ SQLite Database
+- **Service Monitor GUI (Electron Desktop App)**: หน้าต่างควบคุมและติดตามสถานะแบบ Desktop Application สไตล์ Visual Studio Code / Microsoft Fluent UI ทันสมัย พร้อมหน้าจัดการ **AI / Remote MCP Server & Token Manager** และดู **MCP Activity Logs แยกตาม Token**
+- **Installer Wizard (Inno Setup)**: ตัวติดตั้งสำเร็จรูปพร้อมฝัง Eclipse Temurin JRE 8 + `SCBBCMHash.jar` + Windows Service และ Firewall Rules อัตโนมัติ
+- **Antigravity Plugin (`plugins/odoo-scb-bridge/`)**: Plugin พร้อม **MCP App Panel** ฝังใน Antigravity สำหรับเชื่อมต่อตรวจสอบระบบ/Logs และสั่งงานที่ปลอดภัยจากระยะไกลผ่าน Tailscale
 
 ---
 
@@ -12,17 +13,28 @@
 ```
 odoo-scb-bridge/
 ├── cmd/
-│   └── service/            # Core Windows Service entry point (Go)
+│   ├── service/            # Core Windows Service entry point (Go)
+│   └── mcp-server/         # Standalone MCP Server CLI (optional)
 ├── electron/               # Electron Desktop App (Main & Preload Process)
 ├── internal/
 │   ├── api/                # Local REST API Server (Port 9527) สำหรับ GUI
-│   ├── database/           # SQLite Database Layer (Audit Logs, Accounts, Config)
+│   ├── database/           # SQLite Database Layer (Audit Logs, Accounts, Config, MCP Tokens)
+│   ├── inbound/            # Inbound Pull Worker (SCB Return Files + .ctrl pairing)
+│   ├── mcpserver/          # Embedded Remote MCP Server (Hardened Streamable HTTP + OAuth 2.1)
 │   ├── models/             # Data Entities & Transfer Objects
-│   ├── outbound/           # Outbound File Transfer Handlers (SFTP / FTPS)
+│   ├── outbound/           # Outbound File Transfer Handlers (SCBBCMHash + PGP + SFTP + .ctrl)
+│   ├── scbhash/            # Java 8 SCBBCMHash.jar Runner (Space-free staging + Validation parser)
 │   ├── scheduler/          # Cron Job Scheduler สำหรับรอบส่งไฟล์
 │   ├── server/sftp/        # Embedded Inbound SFTP Server
 │   ├── ui/                 # Modern GUI Web Assets (HTML/CSS/JS)
-│   └── utils/              # Hash, Crypto, File, Logging Utilities
+│   └── utils/              # Hash, PGP, SSH Auth, File, Logging Utilities
+├── plugins/
+│   └── odoo-scb-bridge/    # Antigravity Plugin (MCP Proxy + Embedded MCP App UI + Skills + Rules)
+├── scripts/
+│   └── setup-scb-runtime.ps1 # สคริปต์ดาวน์โหลด Eclipse Temurin JRE 8 อัตโนมัติ (ข้ามหากมีอยู่แล้ว)
+├── third_party/
+│   ├── jre/                # Portable JRE 8 สำหรับแพ็กเข้า Installer (ignored by Git)
+│   └── scb_hash/           # SCBBCMHash.jar + config/ (SCB e-Integration)
 ├── icon/                   # Application Assets (.ico, .png)
 ├── dist/                   # โฟลเดอร์เก็บโปรแกรม Binaries
 │   ├── bridge_service.exe  # Core Windows Service
@@ -47,9 +59,11 @@ build.bat
 ก่อนเริ่ม Build สคริปต์จะแสดงเมนูให้เลือก Build only (ค่าเริ่มต้น คงเลขเดิม), Update Version for Production หรือ Exit/Cancel หากเลือกอัปเดต จะให้เลือกระดับ Patch, Minor หรือ Major และเพิ่มเลขระดับนั้น 1 ตามหลัก Semantic Versioning
 
 ขั้นตอนการทำงานของสคริปต์:
-1. คอมไพล์ Go Microservice เป็น `dist\bridge_service.exe`
-2. คอมไพล์และแพ็กเกจ Electron Desktop App เป็น `dist\ServiceMonitor.exe` (รวมทั้ง `dist_electron\win-unpacked`)
-3. คอมไพล์ Inno Setup Wizard สร้างเป็น `output\OdooSCBBridgeSetup.exe`
+1. ตรวจสอบ Portable JRE 8 ใน `third_party\jre\bin\java.exe` (หากยังไม่มีจะรัน `scripts\setup-scb-runtime.ps1` ดาวน์โหลด Eclipse Temurin JRE 8 ให้อัตโนมัติ หากมีแล้วจะข้ามทันที)
+2. คอมไพล์ Go Microservice เป็น `dist\bridge_service.exe` (ฝัง Embedded MCP Server มาในตัว)
+3. คอมไพล์และแพ็กเกจ Electron Desktop App เป็น `dist\ServiceMonitor.exe` (รวมทั้ง `dist_electron\win-unpacked`)
+4. คอมไพล์ Inno Setup Wizard สร้างเป็น `output\OdooSCBBridgeSetup.exe` (รวม JRE 8 + `SCBBCMHash.jar` + Monitor App + Service)
+5. แพ็กเกจ Antigravity Plugin สร้างเป็น `output\odoo-scb-bridge-plugin.zip` (พร้อมลากวางอัปโหลดในหน้า **Plugins → Add** ของ Antigravity)
 
 ---
 
@@ -71,6 +85,105 @@ build.bat
 - **SFTP Account Management**: เพิ่ม แก้ไข เปิด/ปิดการใช้งาน หรือลบบัญชี SFTP ได้แบบ Real-time ผ่านหน้า GUI
 - **Inbound & Outbound Automation**: ตั้งรอบเวลาส่งไฟล์อัตโนมัติ พร้อมปุ่ม Manual Trigger ส่งไฟล์ทดสอบทันที
 - **Enterprise Dark UI**: หน้ากากโปรแกรมแบบ Modern VS Code Theme ดูสบายตา ตอบสนองรวดเร็ว มี Notification Toast แจ้งเตือนสถานะ
+- **SCB BRD v1.5 Ready**: รองรับ SCBBCMHash.jar, Binary OpenPGP (`.gpg`), SSH Private Key Auth, และการสร้าง/จับคู่ไฟล์ `.ctrl` ครบทั้งขาออกและขาเข้า
+- **Embedded Remote MCP Server + Antigravity Plugin**: เชื่อมต่อ AI ผ่าน Tailscale เพื่อตรวจสอบสถานะและวิเคราะห์ Log ได้อย่างปลอดภัย พร้อมระบบจัดการ Token และดูประวัติการใช้งาน MCP แยกตาม Token
+
+---
+
+## การเชื่อมต่อ AI ผ่าน Remote MCP (รองรับ Google Antigravity, Claude, และ OpenAI / GPT)
+
+ระบบฝัง **Embedded Remote MCP Server** ไว้ใน `bridge_service.exe` แล้ว ทำให้เชื่อมต่อผ่าน **Tailscale** ได้โดยไม่ต้องเปิด Port สู่สาธารณะ และบันทึกประวัติการเรียกใช้งานแยกตามชื่อ Token ทุกคำสั่ง
+
+### ขั้นตอนเตรียมการฝั่ง Server (ทำครั้งเดียวสำหรับทุกค่าย)
+1. ติดตั้งและล็อกอิน **Tailscale** บัญชีเดียวกันทั้งบนเครื่อง Server และเครื่องที่ใช้งาน AI
+2. เปิดแอป **Odoo SCB Bridge Monitor** → ไปที่ **ตั้งค่า (Settings) → AI / Remote MCP Server & Token Manager**
+3. กดปุ่ม **"ใช้ Tailscale IP: 100.x.y.z:9528"** (หรือ `127.0.0.1:9528` หากทดสอบในเครื่องเดียวกัน) → ติ๊ก **"เปิดใช้งาน Embedded MCP Server"** → กด **บันทึกและเริ่ม/หยุด MCP Server** จนป้ายด้านบนเป็น **`RUNNING`**
+4. กด **"สร้าง Token ใหม่"** แยกตามอุปกรณ์/ค่าย AI (เช่น `Google Antigravity`, `Claude Code`, `Codex CLI`) เลือกสิทธิ์ `Read-Only` หรือ `Read + Actions` แล้วคัดลอก **Bearer Token** *(สามารถคลิกที่ชื่อ Token ในตารางเพื่อดู **MCP Activity Logs** ย้อนหลังได้)*
+
+---
+
+### ค่ายที่ 1: Google Antigravity (แนะนำ — มีแผง UI Sidebar + Skills + Rules ครบ)
+
+#### วิธี A: อัปโหลดไฟล์ `.zip` ผ่านหน้า Plugins (ง่ายที่สุด ไม่ต้องมีซอร์สโค้ด)
+1. ตรวจสอบว่าเครื่องมี **Node.js 18+**
+2. นำไฟล์ **`output\odoo-scb-bridge-plugin.zip`** (สร้างอัตโนมัติจาก `build.bat`)
+3. เปิด Antigravity → **Plugins → Add → New Plugin** → ลากไฟล์ `odoo-scb-bridge-plugin.zip` วางลงในกล่อง → กด **Add plugin** และเปิด **Enabled**
+4. เปิดแผง **Odoo SCB Bridge** จาก **แถบ Sidebar ด้านซ้าย** (หรือปุ่ม `+` ที่ Side Pane) → กรอก **Tailscale IP** + **Bearer Token** → กด **"ทดสอบและเชื่อมต่อ (Test & Connect)"**
+
+#### วิธี B: ต่อตรง Streamable HTTP โดยไม่ลง Plugin (ไม่ต้องมี Node.js)
+เปิด **MCP Servers → Manage MCP Servers → View raw config** (`%USERPROFILE%\.gemini\antigravity\mcp_config.json`) แล้ววาง:
+```json
+{
+  "mcpServers": {
+    "odoo-scb-bridge": {
+      "url": "http://<TAILSCALE_IP>:9528/mcp",
+      "headers": {
+        "Authorization": "Bearer <TOKEN>"
+      }
+    }
+  }
+}
+```
+
+---
+
+### ค่ายที่ 2: Claude (Claude Code & Claude Desktop)
+
+#### Claude Code (ต่อตรง Streamable HTTP — ไม่ต้องมีซอร์สโค้ดและไม่ต้องมี Node.js)
+รันคำสั่งเดียวใน Terminal:
+```powershell
+claude mcp add -s user --transport http odoo-scb-bridge http://<TAILSCALE_IP>:9528/mcp --header "Authorization: Bearer <TOKEN>"
+```
+*(ลบ `-s user` ออกได้หากต้องการผูกเฉพาะโปรเจกต์ปัจจุบัน)*
+
+#### Claude Desktop (ผ่าน `mcp-proxy.mjs` แบบ Stdio)
+เพิ่มลงใน `%APPDATA%\Claude\claude_desktop_config.json` (ต้องมี Node.js 18+ และไฟล์ `mcp-proxy.mjs`):
+```json
+{
+  "mcpServers": {
+    "odoo-scb-bridge": {
+      "command": "node",
+      "args": ["C:\\path\\to\\mcp-proxy.mjs"],
+      "env": {
+        "BRIDGE_MCP_URL": "http://<TAILSCALE_IP>:9528/mcp",
+        "BRIDGE_MCP_TOKEN": "<TOKEN>"
+      }
+    }
+  }
+}
+```
+
+---
+
+### ค่ายที่ 3: OpenAI / GPT (Codex CLI & ข้อจำกัดของ ChatGPT Web)
+
+#### OpenAI Codex CLI (รันบนเครื่องที่มี Tailscale — ไม่ต้องมีซอร์สโค้ด)
+เพิ่มลงใน `%USERPROFILE%\.codex\config.toml`:
+```toml
+[mcp_servers.odoo-scb-bridge]
+url = "http://<TAILSCALE_IP>:9528/mcp"
+http_headers = { Authorization = "Bearer <TOKEN>" }
+```
+หรือรันผ่านคำสั่ง CLI:
+```powershell
+setx BRIDGE_MCP_TOKEN "<TOKEN>"
+codex mcp add odoo-scb-bridge --url http://<TAILSCALE_IP>:9528/mcp --bearer-token-env-var BRIDGE_MCP_TOKEN
+```
+
+#### ChatGPT Web / ChatGPT Desktop
+- **ไม่รองรับการต่อตรงเข้า IP Tailscale (`100.x.y.z`)** เนื่องจาก MCP Connector ของ ChatGPT ยิงมาจากคลาวด์ของ OpenAI และบังคับต้องเป็น `https://` สาธารณะ จึง**ไม่แนะนำ**ให้เปิดเกตเวย์การเงินออกอินเทอร์เน็ตสาธารณะ
+
+---
+
+### ความปลอดภัยและตัวเลือก HTTPS
+- ทราฟฟิก `http://<TAILSCALE_IP>:9528/mcp` ที่วิ่งผ่าน Tailscale ถูกเข้ารหัส **End-to-End ด้วย WireGuard** ตั้งแต่ระดับ OS คนกลางไม่สามารถดักอ่าน Token ได้
+- หากนโยบายองค์กรบังคับต้องเป็น `https://` ให้ตั้ง Listen Address บน Monitor App เป็น `127.0.0.1:9528` แล้วรันคำสั่งนี้บนเครื่อง Server:
+  ```powershell
+  tailscale serve --bg http://127.0.0.1:9528
+  ```
+  Tailscale จะออกใบรับรอง HTTPS (`https://<machine>.<tailnet>.ts.net/mcp`) ให้ใช้งานภายในวง Tailscale อัตโนมัติ
+
+> ดูรายละเอียดเพิ่มเติมของ Antigravity Plugin ได้ที่ [plugins/odoo-scb-bridge/README.md](file:///c:/Users/LENOVO/Documents/GitHub/odoo-scb-bridge/plugins/odoo-scb-bridge/README.md)
 
 ## Offline Product Activation
 
